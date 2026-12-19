@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { HeroEmblem } from "@/components/hero-emblem";
+import { Reveal, ScrollParallax, ScrollProgressBar, Starfield } from "@/components/motion-effects";
 import type { Competition, Post, PostCategory } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -76,21 +77,29 @@ export default async function HomePage() {
   const regularPosts = posts.filter((p) => !p.is_pinned).slice(0, 4);
 
   return (
-    <div className="space-y-20 pb-20">
+    <div className="relative space-y-20 pb-20">
+      <ScrollProgressBar />
+      <Starfield count={85} />
       {/* Hero — 2-column split full viewport height (kiri: teks & CTA, kanan: logo besar Walet Hitam) */}
-      <section className="relative -mt-[68px] flex min-h-screen items-center overflow-hidden border-b border-white/[0.08] bg-[#070709] pt-[68px]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_70%_70%_at_50%_40%,#000_45%,transparent_100%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="animate-float-slow pointer-events-none absolute -top-24 left-[8%] h-80 w-80 rounded-full bg-[#ff6363]/20 blur-[110px]"
-        />
-        <div
-          aria-hidden="true"
-          className="animate-float-slower pointer-events-none absolute top-12 right-[8%] h-80 w-80 rounded-full bg-amber-500/20 blur-[120px] sm:h-[26rem] sm:w-[26rem]"
-        />
+      <section className="relative z-10 -mt-[68px] flex min-h-screen items-center overflow-hidden border-b border-white/[0.08] pt-[68px]">
+        <ScrollParallax speed={0.14} className="pointer-events-none absolute inset-0">
+          <div
+            aria-hidden="true"
+            className="h-full w-full bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_70%_70%_at_50%_40%,#000_45%,transparent_100%)]"
+          />
+        </ScrollParallax>
+        <ScrollParallax speed={0.28} className="pointer-events-none absolute -top-24 left-[8%]">
+          <div
+            aria-hidden="true"
+            className="animate-float-slow h-80 w-80 rounded-full bg-[#ff6363]/20 blur-[110px]"
+          />
+        </ScrollParallax>
+        <ScrollParallax speed={-0.18} className="pointer-events-none absolute top-12 right-[8%]">
+          <div
+            aria-hidden="true"
+            className="animate-float-slower h-80 w-80 rounded-full bg-amber-500/20 blur-[120px] sm:h-[26rem] sm:w-[26rem]"
+          />
+        </ScrollParallax>
 
         <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
           {/* Kiri */}
@@ -179,15 +188,15 @@ export default async function HomePage() {
       </section>
 
       {/* Bento Features */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto mb-10 max-w-2xl text-center">
+      <section className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
+        <Reveal className="mx-auto mb-10 max-w-2xl text-center">
           <p className="text-xs font-semibold uppercase tracking-widest text-[#ff6363]">
             Fitur Utama
           </p>
           <h2 className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-white sm:text-3xl">
             Cepat bagi orang tua, rapi bagi pelatih.
           </h2>
-        </div>
+        </Reveal>
 
         <div className="grid gap-4 md:grid-cols-3">
           {[
@@ -206,26 +215,25 @@ export default async function HomePage() {
               title: "Riwayat Sabuk & Prestasi",
               desc: "Pantau kenaikan tingkat (UKT), peserta tiap kejuaraan, dan perolehan medali emas, perak, serta perunggu secara terpusat.",
             },
-          ].map((feat) => (
-            <div
-              key={feat.title}
-              className="glass-panel group rounded-2xl p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-white/20"
-            >
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white transition-colors group-hover:border-[#ff6363]/40 group-hover:bg-[#ff6363]/15 group-hover:text-[#ff6363]">
-                <feat.icon className="h-5 w-5" />
-              </span>
-              <h3 className="mt-4 text-base font-semibold tracking-tight text-white">
-                {feat.title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-neutral-400">{feat.desc}</p>
-            </div>
+          ].map((feat, idx) => (
+            <Reveal key={feat.title} delayMs={idx * 90}>
+              <div className="glass-panel group h-full rounded-2xl p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-white/20">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white transition-colors group-hover:border-amber-400/40 group-hover:bg-amber-400/15 group-hover:text-amber-300">
+                  <feat.icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 text-base font-semibold tracking-tight text-white">
+                  {feat.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-neutral-400">{feat.desc}</p>
+              </div>
+            </Reveal>
           ))}
         </div>
       </section>
 
       {/* Pinned Announcements */}
       {pinnedPosts.length > 0 && (
-        <section className="mx-auto max-w-6xl px-4 sm:px-6">
+        <Reveal className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mb-5 flex items-center gap-2">
             <Megaphone className="h-4 w-4 text-[#ff6363]" />
             <h2 className="text-lg font-semibold tracking-tight text-white">
@@ -252,11 +260,11 @@ export default async function HomePage() {
               </Link>
             ))}
           </div>
-        </section>
+        </Reveal>
       )}
 
       {/* Open Competitions */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6">
+      <Reveal className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="text-2xl font-semibold tracking-[-0.025em] text-white">
@@ -320,10 +328,10 @@ export default async function HomePage() {
             ))}
           </div>
         )}
-      </section>
+      </Reveal>
 
       {/* Latest News */}
-      <section className="mx-auto max-w-6xl px-4 sm:px-6">
+      <Reveal className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="text-2xl font-semibold tracking-[-0.025em] text-white">
@@ -380,10 +388,10 @@ export default async function HomePage() {
             })}
           </div>
         )}
-      </section>
+      </Reveal>
 
       {/* Bottom CTA */}
-      <section className="mx-auto max-w-5xl px-4 sm:px-6">
+      <Reveal className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6">
         <div className="glass-panel relative overflow-hidden rounded-3xl px-6 py-14 text-center sm:px-12">
           <div
             aria-hidden="true"
@@ -424,7 +432,7 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-      </section>
+      </Reveal>
     </div>
   );
 }
