@@ -257,8 +257,12 @@ export function RegistrationForm({
 
       setReceipt(res.receipt ?? null);
       toast.success("Pendaftaran berhasil dikirim!");
-    } catch {
-      toast.error("Terjadi kesalahan jaringan saat mengirim pendaftaran.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error && err.message
+          ? `Gagal mengirim pendaftaran: ${err.message}`
+          : "Terjadi kesalahan jaringan saat mengirim pendaftaran.",
+      );
     } finally {
       setSubmitting(false);
     }
