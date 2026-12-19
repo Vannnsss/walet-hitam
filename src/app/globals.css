@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+/* Gunakan mode gelap seragam ala Raycast */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: #070709;
+  --color-foreground: #f5f5f7;
+  --color-primary: #ffffff;
+  --color-crimson: #ff6363;
+  --color-gold: #f59e0b;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #070709;
+  color: #f5f5f7;
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  25% { transform: translate3d(36px, -22px, 0) scale(1.06) rotate(4deg); }
+  50% { transform: translate3d(12px, -38px, 0) scale(1.02) rotate(-3deg); }
+  75% { transform: translate3d(-28px, -10px, 0) scale(1.07) rotate(2deg); }
+}
+
+@keyframes float-slower {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  20% { transform: translate3d(-24px, -18px, 0) scale(1.04) rotate(-3deg); }
+  45% { transform: translate3d(20px, -28px, 0) scale(1.07) rotate(4deg); }
+  70% { transform: translate3d(30px, 16px, 0) scale(1.02) rotate(-2deg); }
+  88% { transform: translate3d(-14px, 22px, 0) scale(1.05) rotate(3deg); }
+}
+
+@keyframes emblem-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  25% { transform: translate3d(10px, -14px, 0) rotate(2deg) scale(1.02); }
+  50% { transform: translate3d(-8px, -22px, 0) rotate(-1.5deg) scale(1.03); }
+  75% { transform: translate3d(-14px, 8px, 0) rotate(-2.5deg) scale(1.01); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes shimmer-slide {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(220%); }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-emblem-drift {
+  animation: emblem-drift 9s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spin-slow 38s linear infinite;
+}
+
+.animate-spin-reverse {
+  animation: spin-slow 52s linear infinite reverse;
+}
+
+.animate-float-slow {
+  animation: float-slow 11s ease-in-out infinite;
+}
+
+.animate-float-slower {
+  animation: float-slower 14s ease-in-out infinite;
+}
+
+.animate-fade-up {
+  animation: fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.glass-panel {
+  background: rgba(18, 18, 22, 0.62);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  transform: translateX(-120%);
+  animation: shimmer-slide 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-slower,
+  .animate-emblem-drift,
+  .animate-fade-up,
+  .animate-spin-slow,
+  .animate-spin-reverse,
+  .btn-shimmer::after {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,19 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # Setiap 3 hari sekali pada 02:00 UTC agar Supabase Free Tier tidak auto-pause
+    - cron: "0 2 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /api/health
+        run: |
+          if [ -z "${{ secrets.SITE_URL }}" ]; then
+            echo "SECRET SITE_URL belum diset di GitHub repository settings."
+            exit 0
+          fi
+          curl --fail --silent --show-error "${{ secrets.SITE_URL }}/api/health"

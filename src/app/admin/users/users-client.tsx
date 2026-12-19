@@ -1,0 +1,181 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Loader2, Plus, X } from "lucide-react";
+import {
+  createUserAction,
+  toggleUserActiveAction,
+  updateUserRoleAction,
+} from "@/actions/admin-users";
+import { formatDateId } from "@/lib/utils";
+import { DataTable, SortHeader } from "@/components/admin/data-table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { Profile, UserRole } from "@/types/database";
+
+export function UsersClient({ users, currentUserId }: { users: Profile[]; currentUserId: string }) {
+  const router = useRouter();
+  const [addOpen, setAddOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  async function handleCreate(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const formEl = e.currentTarget;
+      const res = await createUserAction(new FormData(formEl));
+      if (!res.ok) {
+        toast.error(res.error ?? "Gagal menambah user.");
+        return;
+      }
+      toast.success("Akun baru berhasil dibuat.");
+      formEl.reset();
+      setAddOpen(false);
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const columns = useMemo<ColumnDef<Profile>[]>(
+    () => [
+      {
+        accessorKey: "full_name",
+        header: ({ column }) => (
+          <SortHeader label="Nama" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} />
+        ),
+        cell: ({ row }) => (
+          <div>
+            <p className="font-medium text-slate-900 dark:text-white">
+              {row.original.full_name || "-"}{" "}
+              {row.original.id === currentUserId && <Badge variant="gold">Anda</Badge>}
+            </p>
+            <p className="text-xs text-slate-500">{row.original.email}</p>
+          </div>
+        ),
+      },
+      {
+        accessorKey: "role",
+        header: "Role",
+        cell: ({ row }) => (
+          <select
+            value={row.original.role}
+            disabled={row.original.id === currentUserId}
+            onChange={async (e) => {
+              const res = await updateUserRoleAction(row.original.id, e.target.value as UserRole);
+              if (res.ok) {
+                toast.success("Role user diperbarui.");
+                router.refresh();
+              } else toast.error(res.error);
+            }}
+            className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900"
+          >
+            <option value="super_admin">Super Admin</option>
+            <option value="admin">Admin / Pelatih</option>
+            <option value="student">Siswa / Wali</option>
+          </select>
+        ),
+      },
+      {
+        accessorKey: "is_active",
+        header: "Status",
+        cell: ({ row }) => (
+          <button
+            type="button"
+            disabled={row.original.id === currentUserId}
+            onClick={async () => {
+              const res = await toggleUserActiveAction(row.original.id, !row.original.is_active);
+              if (res.ok) {
+                toast.success(row.original.is_active ? "Akun dinonaktifkan." : "Akun diaktifkan.");
+                router.refresh();
+              } else toast.error(res.error);
+            }}
+            className="disabled:opacity-60"
+          >
+            <Badge variant={row.original.is_active ? "success" : "crimson"}>
+              {row.original.is_active ? "Aktif" : "Nonaktif"}
+            </Badge>
+          </button>
+        ),
+      },
+      {
+        accessorKey: "created_at",
+        header: "Dibuat",
+        cell: ({ row }) => formatDateId(row.original.created_at),
+      },
+    ],
+    [currentUserId, router],
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            Manajemen User
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Khusus Super Admin: tambah akun admin/pelatih, atur role, dan aktif/nonaktifkan akun.
+          </p>
+        </div>
+        <Button type="button" variant="crimson" onClick={() => setAddOpen((v) => !v)}>
+          <Plus className="h-4 w-4" /> Tambah Admin / Pelatih
+        </Button>
+      </div>
+
+      {addOpen && (
+        <Card className="border-red-200 dark:border-red-900/60">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Buat Akun Baru</CardTitle>
+            <Button type="button" variant="ghost" size="icon" onClick={() => setAddOpen(false)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleCreate} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="u-name">Nama Lengkap *</Label>
+                <Input id="u-name" name="full_name" required />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="u-email">Email *</Label>
+                <Input id="u-email" name="email" type="email" required />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="u-pass">Password (min 8) *</Label>
+                <Input id="u-pass" name="password" type="password" minLength={8} required />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="u-role">Role *</Label>
+                <select
+                  id="u-role"
+                  name="role"
+                  defaultValue="admin"
+                  className="flex h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+                >
+                  <option value="admin">Admin / Pelatih</option>
+                  <option value="super_admin">Super Admin</option>
+                  <option value="student">Siswa / Wali</option>
+                </select>
+              </div>
+              <div className="flex justify-end gap-2 sm:col-span-2 lg:col-span-4">
+                <Button type="button" variant="outline" onClick={() => setAddOpen(false)}>Batal</Button>
+                <Button type="submit" variant="crimson" disabled={saving}>
+                  {saving && <Loader2 className="h-4 w-4 animate-spin" />} Buat Akun
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      <DataTable columns={columns} data={users} searchPlaceholder="Cari nama atau email..." />
+    </div>
+  );
+}
