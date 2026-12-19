@@ -77,8 +77,8 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-20 pb-20">
-      {/* Hero — 2-column split (kiri: teks & CTA, kanan: logo besar Walet Hitam) */}
-      <section className="relative -mt-[68px] overflow-hidden border-b border-white/[0.08] bg-[#070709] pt-[68px]">
+      {/* Hero — 2-column split full viewport height (kiri: teks & CTA, kanan: logo besar Walet Hitam) */}
+      <section className="relative -mt-[68px] flex min-h-screen items-center overflow-hidden border-b border-white/[0.08] bg-[#070709] pt-[68px]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_70%_70%_at_50%_40%,#000_45%,transparent_100%)]"
@@ -92,7 +92,7 @@ export default async function HomePage() {
           className="animate-float-slower pointer-events-none absolute top-12 right-[8%] h-80 w-80 rounded-full bg-amber-500/20 blur-[120px] sm:h-[26rem] sm:w-[26rem]"
         />
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
+        <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
           {/* Kiri */}
           <div className="space-y-6 text-center lg:text-left">
             <Link
