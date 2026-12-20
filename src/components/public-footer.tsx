@@ -10,7 +10,7 @@ export function PublicFooter() {
           <div className="flex items-center gap-2 font-semibold text-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/baru.webp"
+              src="/inibaru.png"
               alt={`Logo ${siteConfig.name}`}
               className="h-8 w-8 rounded-lg object-contain"
             />

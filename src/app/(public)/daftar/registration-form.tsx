@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { CheckCircle2, ChevronLeft, ChevronRight, FileUp, Loader2, Search, ShieldCheck } from "lucide-react";
+import { CheckCircle2, FileUp, Loader2, Search, ShieldCheck } from "lucide-react";
 import { registrationSchema, type RegistrationInput } from "@/lib/validators/registration";
 import {
   AGE_GROUP_LABELS,
@@ -31,12 +31,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { formatDateId, formatRupiah } from "@/lib/utils";
 import type { Belt, Competition, WeightClass } from "@/types/database";
 
-const STEP_TITLES = [
-  { step: 1, title: "Data Pribadi" },
-  { step: 2, title: "Silat & Lomba" },
-  { step: 3, title: "Upload Berkas" },
-] as const;
-
 type FileKey = "photo" | "birth_cert" | "kk" | "health_cert" | "parent_consent" | "payment_proof";
 
 export function RegistrationForm({
@@ -54,7 +48,6 @@ export function RegistrationForm({
   defaultEventId?: string;
   lockedMode?: boolean;
 }) {
-  const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [files, setFiles] = useState<Partial<Record<FileKey, File>>>({});
   const [compressing, setCompressing] = useState<Partial<Record<FileKey, boolean>>>({});
@@ -94,7 +87,6 @@ export function RegistrationForm({
     register,
     watch,
     setValue,
-    trigger,
     handleSubmit,
     formState: { errors },
   } = form;
@@ -124,44 +116,6 @@ export function RegistrationForm({
     () => suggestWeightClass(ageGroup, gender, weightKg, weightClasses),
     [ageGroup, gender, weightKg, weightClasses],
   );
-
-  async function goNext() {
-    if (step === 1) {
-      const ok = await trigger([
-        "full_name",
-        "nik",
-        "gender",
-        "birth_place",
-        "birth_date",
-        "address",
-        "phone",
-        "parent_name",
-        "parent_phone",
-        "school_name",
-        "education_level",
-      ]);
-      if (ok) setStep(2);
-      return;
-    }
-    if (step === 2) {
-      const ok = await trigger([
-        "registration_type",
-        "current_belt_id",
-        "height_cm",
-        "weight_kg",
-        "competition_id",
-        "category",
-        "sub_category",
-        "weight_class",
-      ]);
-      if (ok) {
-        if (category === "tanding" && !form.getValues("weight_class") && weightSuggestion.matched) {
-          setValue("weight_class", weightSuggestion.matched.label);
-        }
-        setStep(3);
-      }
-    }
-  }
 
   async function handleFileChange(key: FileKey, e: React.ChangeEvent<HTMLInputElement>) {
     const raw = e.target.files?.[0];
@@ -218,16 +172,11 @@ export function RegistrationForm({
   async function onSubmit(values: RegistrationInput) {
     const existingDocs = existingStudent?.docs;
     const requiredKeys: { key: FileKey; label: string; alreadyStored?: boolean }[] = [
-      { key: "photo", label: "Pas Foto 3x4", alreadyStored: existingDocs?.photo },
       { key: "birth_cert", label: "Akta Kelahiran", alreadyStored: existingDocs?.birth_cert },
       { key: "kk", label: "Kartu Keluarga / KTP / KIA", alreadyStored: existingDocs?.kk },
+      { key: "parent_consent", label: "Surat Izin Orang Tua", alreadyStored: existingDocs?.parent_consent },
+      { key: "payment_proof", label: "Bukti Pembayaran" },
     ];
-    if (needsCompetition) {
-      requiredKeys.push(
-        { key: "health_cert", label: "Surat Keterangan Sehat", alreadyStored: existingDocs?.health_cert },
-        { key: "parent_consent", label: "Surat Izin Orang Tua", alreadyStored: existingDocs?.parent_consent },
-      );
-    }
 
     for (const req of requiredKeys) {
       if (!files[req.key] && !req.alreadyStored) {
@@ -320,7 +269,6 @@ export function RegistrationForm({
               onClick={() => {
                 setReceipt(null);
                 setFiles({});
-                setStep(1);
                 form.reset();
               }}
             >
@@ -382,29 +330,6 @@ export function RegistrationForm({
         </Card>
       )}
 
-      {/* Stepper */}
-      <ol className="grid grid-cols-3 gap-2 sm:gap-4" aria-label="Tahap pendaftaran">
-        {STEP_TITLES.map((item) => {
-          const active = step === item.step;
-          const done = step > item.step;
-          return (
-            <li
-              key={item.step}
-              className={`rounded-xl border px-3 py-2.5 text-center text-xs font-medium sm:text-sm ${
-                active
-                  ? "border-amber-400/60 bg-amber-500/15 text-amber-300"
-                  : done
-                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                    : "border-white/10 bg-white/[0.03] text-neutral-400"
-              }`}
-            >
-              <span className="font-bold">{item.step}.</span>{" "}
-              {item.step === 2 && !needsCompetition ? "Sabuk & Fisik" : item.title}
-            </li>
-          );
-        })}
-      </ol>
-
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Honeypot anti-bot */}
         <input
@@ -415,15 +340,19 @@ export function RegistrationForm({
           aria-hidden="true"
           className="pointer-events-none fixed -left-[9999px] h-0 w-0 opacity-0"
         />
-        {/* STEP 1 */}
-        {step === 1 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Step 1 — Data Pribadi & Identitas</CardTitle>
-              <CardDescription>
-                Diperlukan untuk verifikasi usia standar IPSI dan keperluan asuransi/BPJS lomba.
-              </CardDescription>
-            </CardHeader>
+        {/* BAGIAN 1 */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2.5">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-500/20 text-xs font-bold text-amber-300">
+                1
+              </span>
+              Data Pribadi &amp; Identitas
+            </CardTitle>
+            <CardDescription>
+              Diperlukan untuk verifikasi usia standar IPSI dan keperluan asuransi/BPJS lomba.
+            </CardDescription>
+          </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="full_name">Nama Lengkap (sesuai Akta Kelahiran) *</Label>
@@ -518,23 +447,24 @@ export function RegistrationForm({
               </div>
             </CardContent>
           </Card>
-        )}
 
-        {/* STEP 2 */}
-        {step === 2 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                {needsCompetition
-                  ? "Step 2 — Data Perguruan, Fisik & Kategori Lomba"
-                  : "Step 2 — Data Perguruan & Fisik"}
-              </CardTitle>
-              <CardDescription>
-                {needsCompetition
-                  ? "Sistem otomatis mendeteksi golongan usia dan merekomendasikan kelas berat badan IPSI."
-                  : "Isi tingkatan sabuk saat ini serta tinggi & berat badan siswa. Tidak perlu memilih event lomba."}
-              </CardDescription>
-            </CardHeader>
+        {/* BAGIAN 2 */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2.5">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-500/20 text-xs font-bold text-amber-300">
+                2
+              </span>
+              {needsCompetition
+                ? "Data Perguruan, Fisik & Kategori Lomba"
+                : "Data Perguruan & Fisik"}
+            </CardTitle>
+            <CardDescription>
+              {needsCompetition
+                ? "Sistem otomatis mendeteksi golongan usia dan merekomendasikan kelas berat badan IPSI."
+                : "Isi tingkatan sabuk saat ini serta tinggi & berat badan siswa. Tidak perlu memilih event lomba."}
+            </CardDescription>
+          </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               {lockedMode ? (
                 <input type="hidden" {...register("registration_type")} />
@@ -711,27 +641,30 @@ export function RegistrationForm({
               )}
             </CardContent>
           </Card>
-        )}
 
-        {/* STEP 3 */}
-        {step === 3 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Step 3 — Upload Berkas Persyaratan</CardTitle>
-              <CardDescription className="flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                Berkas disimpan di bucket privat (tidak bisa diakses publik). Gambar otomatis dikompresi ≤ 500 KB.
-              </CardDescription>
-            </CardHeader>
+        {/* BAGIAN 3 */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2.5">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-500/20 text-xs font-bold text-amber-300">
+                3
+              </span>
+              Upload Berkas Persyaratan
+            </CardTitle>
+            <CardDescription className="flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-emerald-500" />
+              Berkas disimpan di bucket privat (tidak bisa diakses publik). Gambar otomatis dikompresi ≤ 500 KB.
+            </CardDescription>
+          </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               {(
                 [
-                  { key: "photo", label: "Pas Foto 3x4 (Seragam Silat / Polos)", accept: "image/jpeg,image/png,image/webp", required: true },
+                  { key: "photo", label: "Pas Foto 3x4 (Opsional)", accept: "image/jpeg,image/png,image/webp", required: false },
                   { key: "birth_cert", label: "Scan/Foto Akta Kelahiran", accept: "image/jpeg,image/png,image/webp,application/pdf", required: true },
                   { key: "kk", label: "Kartu Keluarga / KTP / KIA", accept: "image/jpeg,image/png,image/webp,application/pdf", required: true },
-                  { key: "health_cert", label: "Surat Keterangan Sehat Dokter", accept: "image/jpeg,image/png,image/webp,application/pdf", required: needsCompetition },
-                  { key: "parent_consent", label: "Surat Izin Orang Tua (Bermeterai)", accept: "image/jpeg,image/png,image/webp,application/pdf", required: needsCompetition },
-                  { key: "payment_proof", label: "Bukti Pembayaran (Opsional)", accept: "image/jpeg,image/png,image/webp,application/pdf", required: false },
+                  { key: "health_cert", label: "Surat Keterangan Sehat Dokter (Opsional)", accept: "image/jpeg,image/png,image/webp,application/pdf", required: false },
+                  { key: "parent_consent", label: "Surat Izin Orang Tua (Bermeterai)", accept: "image/jpeg,image/png,image/webp,application/pdf", required: true },
+                  { key: "payment_proof", label: "Bukti Pembayaran", accept: "image/jpeg,image/png,image/webp,application/pdf", required: true },
                 ] as const
               ).map((field) => {
                 const chosen = files[field.key];
@@ -778,33 +711,18 @@ export function RegistrationForm({
               })}
             </CardContent>
           </Card>
-        )}
 
-        {/* Navigation Buttons */}
-        <div className="flex items-center justify-between gap-3">
-          {step > 1 ? (
-            <Button type="button" variant="outline" onClick={() => setStep((s) => s - 1)} disabled={submitting}>
-              <ChevronLeft className="h-4 w-4" /> Kembali
-            </Button>
-          ) : (
-            <div />
-          )}
-
-          {step < 3 ? (
-            <Button type="button" variant="crimson" onClick={goNext}>
-              Lanjut <ChevronRight className="h-4 w-4" />
-            </Button>
-          ) : (
-            <Button type="submit" variant="crimson" size="lg" disabled={submitting}>
-              {submitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Mengirim Pendaftaran...
-                </>
-              ) : (
-                "Kirim Pendaftaran"
-              )}
-            </Button>
-          )}
+        {/* Submit Button */}
+        <div className="flex justify-end">
+          <Button type="submit" variant="default" size="lg" className="w-full sm:w-auto" disabled={submitting}>
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" /> Mengirim Pendaftaran...
+              </>
+            ) : (
+              "Kirim Pendaftaran"
+            )}
+          </Button>
         </div>
       </form>
     </div>

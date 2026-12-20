@@ -18,7 +18,7 @@ export function PublicHeader() {
         <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight text-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/baru.webp"
+            src="/inibaru.png"
             alt={`Logo ${siteConfig.name}`}
             className="h-7 w-7 rounded-lg object-contain"
           />

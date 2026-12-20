@@ -7,7 +7,7 @@ import { AGE_GROUP_LABELS, EDUCATION_LEVEL_LABELS, calculateAge, getIpsiAgeGroup
 import { formatDateId } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StudentDetailActions } from "./student-detail-client";
-import type { StudentStatus } from "@/types/database";
+import type { Belt, StudentStatus } from "@/types/database";
 
 export const metadata = {
   title: "Detail Siswa",
@@ -22,11 +22,11 @@ export default async function StudentDetailPage({
   const { id } = await params;
   const supabase = await createClient();
 
-  const [studentRes, historyRes] = await Promise.all([
+  const [studentRes, historyRes, beltsRes] = await Promise.all([
     supabase
       .from("students")
       .select(
-        "id, registration_number, full_name, nik, gender, birth_place, birth_date, phone, parent_name, parent_phone, address, school_name, education_level, height_cm, weight_kg, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url, status, notes, created_at, belts(name, color_hex)",
+        "id, registration_number, full_name, nik, gender, birth_place, birth_date, phone, parent_name, parent_phone, address, school_name, education_level, current_belt_id, height_cm, weight_kg, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url, status, notes, created_at, belts(name, color_hex)",
       )
       .eq("id", id)
       .single(),
@@ -35,6 +35,10 @@ export default async function StudentDetailPage({
       .select("id, promoted_at, examiner_name, notes, from_belt:belts!belt_histories_from_belt_id_fkey(name), to_belt:belts!belt_histories_to_belt_id_fkey(name)")
       .eq("student_id", id)
       .order("promoted_at", { ascending: false }),
+    supabase
+      .from("belts")
+      .select("id, name, level_order, color_hex, min_months, description, created_at")
+      .order("level_order", { ascending: true }),
   ]);
 
   if (!studentRes.data) notFound();
@@ -85,16 +89,34 @@ export default async function StudentDetailPage({
       </Card>
 
       <StudentDetailActions
-        studentId={s.id as string}
-        initialStatus={s.status as StudentStatus}
-        initialNotes={(s.notes as string | null) ?? ""}
+        student={{
+          id: s.id as string,
+          registration_number: s.registration_number as string,
+          full_name: s.full_name as string,
+          nik: s.nik as string,
+          gender: s.gender as "putra" | "putri",
+          birth_place: s.birth_place as string,
+          birth_date: s.birth_date as string,
+          phone: s.phone as string,
+          parent_name: s.parent_name as string,
+          parent_phone: s.parent_phone as string,
+          address: s.address as string,
+          school_name: s.school_name as string,
+          education_level: s.education_level as string,
+          current_belt_id: s.current_belt_id as string,
+          height_cm: s.height_cm as number | null,
+          weight_kg: s.weight_kg as number | null,
+          status: s.status as StudentStatus,
+          notes: (s.notes as string | null) ?? null,
+        }}
+        belts={(beltsRes.data ?? []) as Belt[]}
         isSuperAdmin={profile.role === "super_admin"}
         documents={[
-          { label: "Pas Foto 3x4", path: s.photo_url as string | null },
-          { label: "Akta Kelahiran", path: s.birth_cert_url as string | null },
-          { label: "Kartu Keluarga / KTP / KIA", path: s.kk_url as string | null },
-          { label: "Surat Keterangan Sehat", path: s.health_cert_url as string | null },
-          { label: "Surat Izin Orang Tua", path: s.parent_consent_url as string | null },
+          { field: "photo_url", label: "Pas Foto 3x4 (Opsional)", path: s.photo_url as string | null },
+          { field: "birth_cert_url", label: "Akta Kelahiran", path: s.birth_cert_url as string | null },
+          { field: "kk_url", label: "Kartu Keluarga / KTP / KIA", path: s.kk_url as string | null },
+          { field: "health_cert_url", label: "Surat Keterangan Sehat / Dokter (Opsional)", path: s.health_cert_url as string | null },
+          { field: "parent_consent_url", label: "Surat Izin Orang Tua", path: s.parent_consent_url as string | null },
         ]}
       />
 

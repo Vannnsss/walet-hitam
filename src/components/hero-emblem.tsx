@@ -69,7 +69,7 @@ export function HeroEmblem({ name }: { name: string }) {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/baru.webp"
+          src="/inibaru.png"
           alt={`Logo ${name}`}
           className="animate-emblem-drift h-60 w-60 select-none object-contain drop-shadow-[0_24px_65px_rgba(245,158,11,0.3)] sm:h-80 sm:w-80"
         />

@@ -101,3 +101,12 @@ export async function promoteStudentBeltAction(formData: FormData): Promise<{ ok
   revalidatePath(`/admin/students/${parsed.data.student_id}`);
   return { ok: true };
 }
+
+export async function deleteBeltHistoryAction(id: string): Promise<{ ok: boolean; error?: string }> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.from("belt_histories").delete().eq("id", id);
+  if (error) return { ok: false, error: "Gagal menghapus riwayat UKT." };
+  revalidatePath("/admin/belts");
+  return { ok: true };
+}

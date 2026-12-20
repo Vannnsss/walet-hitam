@@ -70,9 +70,9 @@ export function StudentsClient({
     () => [
       {
         accessorKey: "registration_number",
-        header: "No. Reg",
+        header: "No. Induk Periode",
         cell: ({ row }) => (
-          <span className="font-mono text-xs text-slate-600 dark:text-slate-300">
+          <span className="font-mono text-xs text-neutral-300">
             {row.original.registration_number}
           </span>
         ),
@@ -184,6 +184,10 @@ export function StudentsClient({
           <CardContent>
             <form onSubmit={handleManualSubmit} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-1.5">
+                <Label htmlFor="m-reg">No. Induk Periode (opsional)</Label>
+                <Input id="m-reg" name="registration_number" placeholder="Otomatis jika dikosongkan" />
+              </div>
+              <div className="space-y-1.5">
                 <Label htmlFor="m-name">Nama Lengkap *</Label>
                 <Input id="m-name" name="full_name" required />
               </div>
@@ -292,7 +296,7 @@ export function StudentsClient({
         onExportCsv={(rows) => {
           downloadCsv(
             `data-siswa-${new Date().toISOString().slice(0, 10)}.csv`,
-            ["No. Reg", "Nama", "NIK", "Gender", "Tgl Lahir", "No. WA", "Sekolah", "Sabuk", "BB (kg)", "Status"],
+            ["No. Induk Periode", "Nama", "NIK", "Gender", "Tgl Lahir", "No. WA", "Sekolah", "Sabuk", "BB (kg)", "Status"],
             rows.map((r) => [
               r.registration_number,
               r.full_name,

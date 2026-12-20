@@ -4,8 +4,11 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ExternalLink } from "lucide-react";
-import { updateCompetitionRegistrationAction } from "@/actions/admin-competitions";
+import { ExternalLink, Trash2 } from "lucide-react";
+import {
+  deleteCompetitionRegistrationAction,
+  updateCompetitionRegistrationAction,
+} from "@/actions/admin-competitions";
 import { getSignedDocumentUrlAction } from "@/actions/admin-students";
 import { AGE_GROUP_LABELS, CATEGORY_LABELS } from "@/lib/ipsi";
 import { downloadCsv } from "@/lib/csv";
@@ -32,9 +35,11 @@ export interface ParticipantRow {
 export function ParticipantsClient({
   competitionTitle,
   participants,
+  isSuperAdmin = false,
 }: {
   competitionTitle: string;
   participants: ParticipantRow[];
+  isSuperAdmin?: boolean;
 }) {
   const router = useRouter();
   const [catFilter, setCatFilter] = useState("all");
@@ -162,8 +167,36 @@ export function ParticipantsClient({
           </select>
         ),
       },
+      ...(isSuperAdmin
+        ? [
+            {
+              id: "delete",
+              header: "Hapus",
+              cell: ({ row }: { row: { original: ParticipantRow } }) => (
+                <button
+                  type="button"
+                  aria-label="Hapus peserta"
+                  className="rounded-md p-1.5 text-neutral-400 hover:bg-red-500/10 hover:text-red-400"
+                  onClick={async () => {
+                    if (!confirm(`Hapus peserta "${row.original.student_name}" dari lomba ini?`)) return;
+                    const res = await deleteCompetitionRegistrationAction(
+                      row.original.id,
+                      row.original.competition_id,
+                    );
+                    if (res.ok) {
+                      toast.success("Peserta lomba dihapus.");
+                      router.refresh();
+                    } else toast.error(res.error);
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              ),
+            },
+          ]
+        : []),
     ],
-    [router],
+    [isSuperAdmin, router],
   );
 
   return (

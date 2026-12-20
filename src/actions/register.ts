@@ -233,14 +233,14 @@ export async function submitRegistrationAction(formData: FormData): Promise<Regi
     }
   }
 
-  // Validasi file wajib di server — file yang sudah tersimpan pada existingStudent tidak wajib upload ulang
+  // Validasi file wajib di server — foto & ket sehat/dokter bersifat opsional
   const fileFields = [
-    { key: "photo", required: !existingStudent?.photo_url, label: "Pas Foto 3x4" },
+    { key: "photo", required: false, label: "Pas Foto 3x4" },
     { key: "birth_cert", required: !existingStudent?.birth_cert_url, label: "Akta Kelahiran" },
     { key: "kk", required: !existingStudent?.kk_url, label: "Kartu Keluarga / KTP / KIA" },
-    { key: "health_cert", required: needsCompetition && !existingStudent?.health_cert_url, label: "Surat Keterangan Sehat" },
-    { key: "parent_consent", required: needsCompetition && !existingStudent?.parent_consent_url, label: "Surat Izin Orang Tua" },
-    { key: "payment_proof", required: false, label: "Bukti Pembayaran" },
+    { key: "health_cert", required: false, label: "Surat Keterangan Sehat" },
+    { key: "parent_consent", required: !existingStudent?.parent_consent_url, label: "Surat Izin Orang Tua" },
+    { key: "payment_proof", required: true, label: "Bukti Pembayaran" },
   ] as const;
 
   const validatedFiles: { key: (typeof fileFields)[number]["key"]; file: File; ext: string }[] = [];

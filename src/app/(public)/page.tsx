@@ -407,7 +407,7 @@ export default async function HomePage() {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/baru.webp"
+              src="/inibaru.png"
               alt=""
               className="h-72 w-72 select-none object-contain opacity-[0.12] [mask-image:radial-gradient(circle,black_40%,transparent_78%)] sm:h-96 sm:w-96"
             />

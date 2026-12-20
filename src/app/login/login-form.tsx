@@ -21,7 +21,7 @@ export function LoginForm({ nextPath, initialError }: { nextPath?: string; initi
       <CardHeader className="space-y-2 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/baru.webp"
+          src="/inibaru.png"
           alt={`Logo ${siteConfig.name}`}
           className="mx-auto h-14 w-14 rounded-xl object-contain"
         />

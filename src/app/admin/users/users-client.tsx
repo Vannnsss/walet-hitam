@@ -4,10 +4,12 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Loader2, Plus, X } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   createUserAction,
+  deleteUserAction,
   toggleUserActiveAction,
+  updateUserNameAction,
   updateUserRoleAction,
 } from "@/actions/admin-users";
 import { formatDateId } from "@/lib/utils";
@@ -108,6 +110,47 @@ export function UsersClient({ users, currentUserId }: { users: Profile[]; curren
         accessorKey: "created_at",
         header: "Dibuat",
         cell: ({ row }) => formatDateId(row.original.created_at),
+      },
+      {
+        id: "actions",
+        header: "Aksi",
+        cell: ({ row }) => (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Edit nama"
+              className="rounded p-1.5 text-neutral-400 hover:bg-white/10 hover:text-white"
+              onClick={async () => {
+                const nextName = prompt("Ubah nama lengkap user:", row.original.full_name || "");
+                if (nextName === null) return;
+                const res = await updateUserNameAction(row.original.id, nextName);
+                if (res.ok) {
+                  toast.success("Nama user diperbarui.");
+                  router.refresh();
+                } else toast.error(res.error);
+              }}
+            >
+              <Pencil className="h-4 w-4" />
+            </button>
+            {row.original.id !== currentUserId && (
+              <button
+                type="button"
+                aria-label="Hapus user"
+                className="rounded p-1.5 text-neutral-400 hover:bg-red-500/10 hover:text-red-400"
+                onClick={async () => {
+                  if (!confirm(`Hapus permanen akun "${row.original.email}"?`)) return;
+                  const res = await deleteUserAction(row.original.id);
+                  if (res.ok) {
+                    toast.success("Akun user dihapus.");
+                    router.refresh();
+                  } else toast.error(res.error);
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        ),
       },
     ],
     [currentUserId, router],

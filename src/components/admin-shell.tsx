@@ -53,7 +53,7 @@ export function AdminShell({
         <Link href="/admin" className="flex items-center gap-2.5 overflow-hidden font-semibold text-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/baru.webp"
+            src="/inibaru.png"
             alt={`Logo ${siteConfig.name}`}
             className="h-8 w-8 shrink-0 rounded-lg object-contain"
           />

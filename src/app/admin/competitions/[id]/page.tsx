@@ -16,7 +16,7 @@ export default async function CompetitionDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireAdmin();
+  const profile = await requireAdmin();
   const { id } = await params;
   const supabase = await createClient();
 
@@ -73,7 +73,11 @@ export default async function CompetitionDetailPage({
         </p>
       </div>
 
-      <ParticipantsClient competitionTitle={comp.title as string} participants={participants} />
+      <ParticipantsClient
+        competitionTitle={comp.title as string}
+        participants={participants}
+        isSuperAdmin={profile.role === "super_admin"}
+      />
     </div>
   );
 }

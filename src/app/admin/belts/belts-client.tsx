@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Award, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   deleteBeltAction,
+  deleteBeltHistoryAction,
   promoteStudentBeltAction,
   saveBeltAction,
 } from "@/actions/admin-belts";
@@ -287,7 +288,8 @@ export function BeltsClient({
                     <th className="py-2 pr-4">Siswa</th>
                     <th className="py-2 pr-4">Kenaikan</th>
                     <th className="py-2 pr-4">Penguji</th>
-                    <th className="py-2">Catatan</th>
+                    <th className="py-2 pr-4">Catatan</th>
+                    {isSuperAdmin && <th className="py-2">Aksi</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -297,7 +299,26 @@ export function BeltsClient({
                       <td className="py-2.5 pr-4 font-medium">{h.student_name}</td>
                       <td className="py-2.5 pr-4 whitespace-nowrap">{h.from_belt} → {h.to_belt}</td>
                       <td className="py-2.5 pr-4">{h.examiner_name}</td>
-                      <td className="py-2.5 text-slate-500">{h.notes || "-"}</td>
+                      <td className="py-2.5 pr-4 text-slate-500">{h.notes || "-"}</td>
+                      {isSuperAdmin && (
+                        <td className="py-2.5">
+                          <button
+                            type="button"
+                            aria-label="Hapus riwayat"
+                            className="rounded p-1 text-neutral-400 hover:bg-red-500/10 hover:text-red-400"
+                            onClick={async () => {
+                              if (!confirm(`Hapus riwayat UKT "${h.student_name}"?`)) return;
+                              const res = await deleteBeltHistoryAction(h.id);
+                              if (res.ok) {
+                                toast.success("Riwayat UKT dihapus.");
+                                router.refresh();
+                              } else toast.error(res.error);
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

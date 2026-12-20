@@ -84,3 +84,30 @@ export async function toggleUserActiveAction(userId: string, isActive: boolean):
   revalidatePath("/admin/users");
   return { ok: true };
 }
+
+export async function updateUserNameAction(userId: string, fullName: string): Promise<{ ok: boolean; error?: string }> {
+  await requireSuperAdmin();
+  const clean = fullName.trim();
+  if (clean.length < 2) return { ok: false, error: "Nama minimal 2 karakter." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("profiles").update({ full_name: clean }).eq("id", userId);
+  if (error) return { ok: false, error: "Gagal mengubah nama user." };
+
+  revalidatePath("/admin/users");
+  return { ok: true };
+}
+
+export async function deleteUserAction(userId: string): Promise<{ ok: boolean; error?: string }> {
+  const me = await requireSuperAdmin();
+  if (me.id === userId) {
+    return { ok: false, error: "Tidak dapat menghapus akun Anda sendiri." };
+  }
+
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.deleteUser(userId);
+  if (error) return { ok: false, error: `Gagal menghapus akun: ${error.message}` };
+
+  revalidatePath("/admin/users");
+  return { ok: true };
+}

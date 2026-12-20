@@ -142,3 +142,16 @@ export async function updateCompetitionRegistrationAction(
   revalidatePath(`/admin/competitions/${competitionId}`);
   return { ok: true };
 }
+
+export async function deleteCompetitionRegistrationAction(
+  id: string,
+  competitionId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  await requireSuperAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.from("competition_registrations").delete().eq("id", id);
+  if (error) return { ok: false, error: "Gagal menghapus peserta lomba." };
+  revalidatePath(`/admin/competitions/${competitionId}`);
+  revalidatePath("/admin/competitions");
+  return { ok: true };
+}
