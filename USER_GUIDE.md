@@ -42,7 +42,7 @@ Khusus pendaftaran **siswa baru** (tanpa perlu memilih event lomba):
 1. **Step 1 — Data Pribadi:** Nama sesuai Akta, NIK (16 digit), jenis kelamin, tempat & tanggal lahir (umur & golongan usia IPSI dihitung otomatis), alamat, No. WA aktif, nama & WA orang tua/wali, asal sekolah, dan tingkat pendidikan.
 2. **Step 2 — Sabuk & Fisik:** Sabuk awal **otomatis tingkat pertama** (diatur di server). Isi tinggi badan (cm) dan berat badan (kg).
 3. **Step 3 — Upload Berkas:** Unggah **Pas Foto 3x4** (JPG/PNG/WebP), **Akta Kelahiran**, dan **Kartu Keluarga / KTP / KIA** (JPG/PNG/WebP/PDF, maks. 2 MB per file). Gambar otomatis dikompresi di perangkat hingga ≤ 500 KB.
-4. Klik **Kirim Pendaftaran** → simpan **Nomor Registrasi** (`SH-YYYYMMDD-XXXX`) yang muncul.
+4. Klik **Kirim Pendaftaran** → simpan **No. Induk Periode** (`WH-YYYYMMDD-XXXX`) yang muncul.
 
 #### 2) Daftar Lomba (`/daftar?tipe=lomba`)
 Khusus pendaftaran **kejuaraan / lomba**:

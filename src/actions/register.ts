@@ -147,7 +147,7 @@ function generateRegistrationNumber(): string {
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const d = String(now.getDate()).padStart(2, "0");
   const rand = crypto.randomBytes(2).toString("hex").toUpperCase();
-  return `SH-${y}${m}${d}-${rand}`;
+  return `WH-${y}${m}${d}-${rand}`;
 }
 
 export async function submitRegistrationAction(formData: FormData): Promise<RegisterActionResult> {
