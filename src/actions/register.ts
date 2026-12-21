@@ -240,7 +240,7 @@ export async function submitRegistrationAction(formData: FormData): Promise<Regi
     { key: "kk", required: !existingStudent?.kk_url, label: "Kartu Keluarga / KTP / KIA" },
     { key: "health_cert", required: false, label: "Surat Keterangan Sehat" },
     { key: "parent_consent", required: !existingStudent?.parent_consent_url, label: "Surat Izin Orang Tua" },
-    { key: "payment_proof", required: true, label: "Bukti Pembayaran" },
+    { key: "payment_proof", required: false, label: "Bukti Pembayaran" },
   ] as const;
 
   const validatedFiles: { key: (typeof fileFields)[number]["key"]; file: File; ext: string }[] = [];

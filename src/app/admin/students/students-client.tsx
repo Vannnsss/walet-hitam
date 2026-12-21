@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Eye, Loader2, Plus, X } from "lucide-react";
-import { createStudentManualAction } from "@/actions/admin-students";
+import { createStudentManualAction, getSignedDocumentUrlsBatchAction } from "@/actions/admin-students";
 import { AGE_GROUP_LABELS, EDUCATION_LEVEL_LABELS, getIpsiAgeGroup } from "@/lib/ipsi";
 import { downloadCsv } from "@/lib/csv";
 import { DataTable, SortHeader } from "@/components/admin/data-table";
@@ -23,14 +23,26 @@ export interface StudentRow {
   full_name: string;
   nik: string;
   gender: "putra" | "putri";
+  birth_place: string;
   birth_date: string;
+  address: string;
   phone: string;
+  parent_name: string;
+  parent_phone: string;
   school_name: string;
+  education_level: string;
   current_belt_id: string;
   belt_name: string;
   belt_color: string;
+  height_cm: number | null;
   weight_kg: number | null;
+  photo_url: string | null;
+  birth_cert_url: string | null;
+  kk_url: string | null;
+  health_cert_url: string | null;
+  parent_consent_url: string | null;
   status: StudentStatus;
+  notes: string | null;
   created_at: string;
 }
 
@@ -293,24 +305,83 @@ export function StudentsClient({
             </select>
           </>
         }
-        onExportCsv={(rows) => {
+        onExportCsv={async (rows) => {
+          const allPaths = rows.flatMap((r) =>
+            [r.photo_url, r.birth_cert_url, r.kk_url, r.health_cert_url, r.parent_consent_url].filter(
+              (p): p is string => Boolean(p),
+            ),
+          );
+          let urlMap: Record<string, string> = {};
+          if (allPaths.length > 0) {
+            const signed = await getSignedDocumentUrlsBatchAction(allPaths);
+            if (!signed.ok) {
+              toast.error(signed.error ?? "Gagal membuat tautan berkas.");
+              return;
+            }
+            urlMap = signed.urls;
+          }
+
+          const toUrl = (p: string | null) => (p ? urlMap[p] ?? "" : "");
           downloadCsv(
             `data-siswa-${new Date().toISOString().slice(0, 10)}.csv`,
-            ["No. Induk Periode", "Nama", "NIK", "Gender", "Tgl Lahir", "No. WA", "Sekolah", "Sabuk", "BB (kg)", "Status"],
-            rows.map((r) => [
-              r.registration_number,
-              r.full_name,
-              r.nik,
-              r.gender,
-              r.birth_date,
-              r.phone,
-              r.school_name,
-              r.belt_name,
-              r.weight_kg ?? "",
-              r.status,
-            ]),
+            [
+              "No. Induk Periode",
+              "Nama Lengkap",
+              "NIK",
+              "Jenis Kelamin",
+              "Tempat Lahir",
+              "Tanggal Lahir",
+              "Gol. Usia IPSI",
+              "Alamat Lengkap",
+              "No. WA",
+              "Nama Orang Tua / Wali",
+              "No. WA Orang Tua",
+              "Asal Sekolah",
+              "Tingkat Pendidikan",
+              "Sabuk",
+              "Tinggi Badan (cm)",
+              "Berat Badan (kg)",
+              "Status",
+              "Catatan",
+              "Tanggal Daftar",
+              "Link Pas Foto 3x4",
+              "Link Akta Kelahiran",
+              "Link Kartu Keluarga / KTP / KIA",
+              "Link Surat Keterangan Sehat",
+              "Link Surat Izin Orang Tua",
+            ],
+            rows.map((r) => {
+              const ag = getIpsiAgeGroup(r.birth_date);
+              return [
+                r.registration_number,
+                r.full_name,
+                r.nik,
+                r.gender === "putra" ? "Putra" : "Putri",
+                r.birth_place,
+                r.birth_date,
+                ag ? AGE_GROUP_LABELS[ag] : "",
+                r.address,
+                r.phone,
+                r.parent_name,
+                r.parent_phone,
+                r.school_name,
+                EDUCATION_LEVEL_LABELS[r.education_level as keyof typeof EDUCATION_LEVEL_LABELS] ??
+                  r.education_level,
+                r.belt_name,
+                r.height_cm ?? "",
+                r.weight_kg ?? "",
+                r.status,
+                r.notes ?? "",
+                r.created_at,
+                toUrl(r.photo_url),
+                toUrl(r.birth_cert_url),
+                toUrl(r.kk_url),
+                toUrl(r.health_cert_url),
+                toUrl(r.parent_consent_url),
+              ];
+            }),
           );
-          toast.success("CSV data siswa berhasil diunduh.");
+          toast.success("CSV data siswa lengkap beserta link berkas berhasil diunduh.");
         }}
       />
     </div>

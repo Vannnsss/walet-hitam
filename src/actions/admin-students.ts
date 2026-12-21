@@ -224,6 +224,34 @@ export async function getSignedDocumentUrlAction(
   return { ok: true, url: data.signedUrl };
 }
 
+export async function getSignedDocumentUrlsBatchAction(
+  objectPaths: string[],
+): Promise<{ ok: boolean; urls: Record<string, string>; error?: string }> {
+  await requireAdmin();
+  const uniquePaths = Array.from(
+    new Set(objectPaths.filter((p) => typeof p === "string" && p.length > 0 && !p.includes(".."))),
+  );
+  if (uniquePaths.length === 0) {
+    return { ok: true, urls: {} };
+  }
+  const admin = createAdminClient();
+  const { data, error } = await admin.storage
+    .from("student-documents")
+    .createSignedUrls(uniquePaths, 60 * 60 * 24 * 7);
+
+  if (error || !data) {
+    return { ok: false, urls: {}, error: "Gagal membuat tautan berkas." };
+  }
+
+  const urls: Record<string, string> = {};
+  for (const item of data) {
+    if (item.path && item.signedUrl) {
+      urls[item.path] = item.signedUrl;
+    }
+  }
+  return { ok: true, urls };
+}
+
 export async function uploadStudentDocumentAction(
   formData: FormData,
 ): Promise<{ ok: boolean; path?: string; error?: string }> {

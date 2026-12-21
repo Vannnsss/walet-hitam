@@ -5,10 +5,10 @@ export const siteConfig = {
     "Portal informasi resmi, pendaftaran siswa dan lomba, serta manajemen perguruan pencak silat terpusat.",
   contactEmail: "walethitam060@gmail.com",
   contactPhone: "+62 878-5355-5504 (Yadi)",
-  address: "Langundi Timur, Lembung Tim., Kec. Lenteng, Kabupaten Sumenep, Jawa Timur 69461",
+  address: "Dusun ares tengah desa  Lembung timur. Alamat map walet hitam cabang Lenteng",
   mapsEmbedUrl:
-    "https://maps.google.com/maps?q=-7.045033120536824,113.76963859167441&z=16&output=embed",
-  mapsUrl: "https://www.google.com/maps?q=-7.045033120536824,113.76963859167441",
+    "https://maps.google.com/maps?q=-7.0457719221064155,113.7695579621026&z=16&output=embed",
+  mapsUrl: "https://www.google.com/maps?q=-7.0457719221064155,113.7695579621026",
   publicNav: [
     { label: "Beranda", href: "/" },
     { label: "Berita & Info", href: "/berita" },

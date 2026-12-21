@@ -175,7 +175,6 @@ export function RegistrationForm({
       { key: "birth_cert", label: "Akta Kelahiran", alreadyStored: existingDocs?.birth_cert },
       { key: "kk", label: "Kartu Keluarga / KTP / KIA", alreadyStored: existingDocs?.kk },
       { key: "parent_consent", label: "Surat Izin Orang Tua", alreadyStored: existingDocs?.parent_consent },
-      { key: "payment_proof", label: "Bukti Pembayaran" },
     ];
 
     for (const req of requiredKeys) {
@@ -664,7 +663,7 @@ export function RegistrationForm({
                   { key: "kk", label: "Kartu Keluarga / KTP / KIA", accept: "image/jpeg,image/png,image/webp,application/pdf", required: true },
                   { key: "health_cert", label: "Surat Keterangan Sehat Dokter (Opsional)", accept: "image/jpeg,image/png,image/webp,application/pdf", required: false },
                   { key: "parent_consent", label: "Surat Izin Orang Tua (Bermeterai)", accept: "image/jpeg,image/png,image/webp,application/pdf", required: true },
-                  { key: "payment_proof", label: "Bukti Pembayaran", accept: "image/jpeg,image/png,image/webp,application/pdf", required: true },
+                  { key: "payment_proof", label: "Bukti Pembayaran (Opsional)", accept: "image/jpeg,image/png,image/webp,application/pdf", required: false },
                 ] as const
               ).map((field) => {
                 const chosen = files[field.key];
