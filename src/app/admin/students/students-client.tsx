@@ -8,7 +8,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Eye, Loader2, Plus, X } from "lucide-react";
 import { createStudentManualAction, getSignedDocumentUrlsBatchAction } from "@/actions/admin-students";
 import { AGE_GROUP_LABELS, EDUCATION_LEVEL_LABELS, getIpsiAgeGroup } from "@/lib/ipsi";
-import { downloadCsv } from "@/lib/csv";
+import { downloadExcel } from "@/lib/csv";
 import { DataTable, SortHeader } from "@/components/admin/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -192,7 +192,7 @@ export function StudentsClient({
             Manajemen Data Siswa
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Verifikasi pendaftar, tinjau berkas (Signed URL privat), dan export CSV data atlet.
+            Verifikasi pendaftar, tinjau berkas (Signed URL privat), dan export Excel data atlet.
           </p>
         </div>
         <Button type="button" variant="crimson" onClick={() => setAddOpen((v) => !v)}>
@@ -364,8 +364,9 @@ export function StudentsClient({
           }
 
           const toUrl = (p: string | null) => (p ? urlMap[p] ?? "" : "");
-          downloadCsv(
-            `data-siswa-${new Date().toISOString().slice(0, 10)}.csv`,
+          downloadExcel(
+            `data-siswa-${new Date().toISOString().slice(0, 10)}.xlsx`,
+            "Data Siswa",
             [
               "No. Induk Periode",
               "Cabang",
@@ -424,8 +425,9 @@ export function StudentsClient({
                 toUrl(r.parent_consent_url),
               ];
             }),
+            [20, 21, 22, 23, 24],
           );
-          toast.success("CSV data siswa lengkap beserta link berkas berhasil diunduh.");
+          toast.success("File Excel (.xlsx) data siswa lengkap berhasil diunduh.");
         }}
       />
     </div>

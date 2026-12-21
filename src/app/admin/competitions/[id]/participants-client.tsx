@@ -11,7 +11,7 @@ import {
 } from "@/actions/admin-competitions";
 import { getSignedDocumentUrlAction } from "@/actions/admin-students";
 import { AGE_GROUP_LABELS, CATEGORY_LABELS } from "@/lib/ipsi";
-import { downloadCsv } from "@/lib/csv";
+import { downloadExcel } from "@/lib/csv";
 import { DataTable, SortHeader } from "@/components/admin/data-table";
 import type { AgeGroup, CompetitionCategory, Medal, VerificationStatus } from "@/types/database";
 
@@ -204,7 +204,7 @@ export function ParticipantsClient({
       columns={columns}
       data={filtered}
       searchPlaceholder="Cari atlet / no. reg..."
-      exportLabel="Export CSV Kontingen"
+      exportLabel="Export Excel Kontingen"
       toolbarExtra={
         <>
           <select
@@ -231,8 +231,9 @@ export function ParticipantsClient({
         </>
       }
       onExportCsv={(rows) => {
-        downloadCsv(
-          `kontingen-${competitionTitle.toLowerCase().replace(/\s+/g, "-")}.csv`,
+        downloadExcel(
+          `kontingen-${competitionTitle.toLowerCase().replace(/\s+/g, "-")}.xlsx`,
+          "Kontingen",
           ["No. Reg", "Nama Atlet", "Gender", "Gol. Usia", "Kategori", "Kelas/Sub", "BB (kg)", "Status", "Medali"],
           rows.map((r) => [
             r.registration_number,
@@ -246,7 +247,7 @@ export function ParticipantsClient({
             r.medal,
           ]),
         );
-        toast.success("CSV kontingen berhasil diunduh.");
+        toast.success("File Excel (.xlsx) kontingen berhasil diunduh.");
       }}
     />
   );

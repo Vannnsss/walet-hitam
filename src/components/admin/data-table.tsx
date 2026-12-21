@@ -40,7 +40,7 @@ export function DataTable<TData, TValue>({
   searchPlaceholder = "Cari data...",
   toolbarExtra,
   onExportCsv,
-  exportLabel = "Export CSV",
+  exportLabel = "Export Excel",
   pageSize = 10,
 }: {
   columns: ColumnDef<TData, TValue>[];
