@@ -268,3 +268,15 @@ create policy "comp_reg_update_admin" on public.competition_registrations
         and public.can_access_branch(s.branch_id)
     )
   );
+
+-- 7. Grants (wajib di Supabase agar PostgREST/RLS bisa mengakses tabel & helper baru)
+grant usage on schema public to anon, authenticated;
+grant select on public.branches to anon, authenticated;
+grant insert, update, delete on public.branches to authenticated;
+grant all on public.branches to service_role;
+
+grant execute on function public.current_user_branch_id() to authenticated;
+grant execute on function public.is_admin() to authenticated, anon;
+grant execute on function public.can_access_branch(uuid) to authenticated;
+
+notify pgrst, 'reload schema';
