@@ -54,9 +54,10 @@ export async function updateSession(request: NextRequest) {
       return NextResponse.redirect(redirectUrl);
     }
 
-    if (pathname.startsWith("/admin/users") && profile.role !== "super_admin") {
+    if ((pathname.startsWith("/admin/users") || pathname.startsWith("/admin/branches")) && profile.role !== "super_admin") {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = "/admin";
+      redirectUrl.search = "";
       return NextResponse.redirect(redirectUrl);
     }
   }
@@ -68,9 +69,11 @@ export async function updateSession(request: NextRequest) {
       .eq("id", user.id)
       .single();
 
-    if (profile?.is_active && (profile.role === "admin" || profile.role === "super_admin")) {
+    const hasErrorParam = request.nextUrl.searchParams.has("error");
+    if (!hasErrorParam && profile?.is_active && (profile.role === "admin" || profile.role === "super_admin")) {
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = "/admin";
+      redirectUrl.search = "";
       return NextResponse.redirect(redirectUrl);
     }
   }

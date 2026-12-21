@@ -13,7 +13,9 @@ export default async function LoginPage({
   const initialError =
     params.error === "unauthorized"
       ? "Akun Anda tidak memiliki izin admin atau sedang dinonaktifkan."
-      : undefined;
+      : params.error === "branch_inactive"
+        ? "Akun Web Admin ini belum terhubung ke cabang aktif. Hubungi Super Admin."
+        : undefined;
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#070709] px-4 py-12">
