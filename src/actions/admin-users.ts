@@ -6,12 +6,23 @@ import { requireSuperAdmin } from "@/lib/auth";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import type { UserRole } from "@/types/database";
 
-const createUserSchema = z.object({
-  full_name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(120),
-  email: z.string().trim().email("Format email tidak valid."),
-  password: z.string().min(8, "Password minimal 8 karakter."),
-  role: z.enum(["super_admin", "admin", "student"]),
-});
+const createUserSchema = z
+  .object({
+    full_name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(120),
+    email: z.string().trim().email("Format email tidak valid."),
+    password: z.string().min(8, "Password minimal 8 karakter."),
+    role: z.enum(["super_admin", "admin", "student"]),
+    branch_id: z.string().uuid().optional().or(z.literal("")),
+  })
+  .superRefine((val, ctx) => {
+    if (val.role === "admin" && !val.branch_id) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["branch_id"],
+        message: "Pilih cabang untuk akun Web Admin Cabang.",
+      });
+    }
+  });
 
 export async function createUserAction(formData: FormData): Promise<{ ok: boolean; error?: string }> {
   await requireSuperAdmin();
@@ -20,6 +31,7 @@ export async function createUserAction(formData: FormData): Promise<{ ok: boolea
     email: formData.get("email"),
     password: formData.get("password"),
     role: formData.get("role"),
+    branch_id: formData.get("branch_id") ?? "",
   });
 
   if (!parsed.success) {
@@ -31,6 +43,18 @@ export async function createUserAction(formData: FormData): Promise<{ ok: boolea
     admin = createAdminClient();
   } catch {
     return { ok: false, error: "SUPABASE_SERVICE_ROLE_KEY belum dikonfigurasi." };
+  }
+
+  const branchId = parsed.data.role === "admin" ? parsed.data.branch_id || null : null;
+  if (branchId) {
+    const { data: br } = await admin
+      .from("branches")
+      .select("id, is_active")
+      .eq("id", branchId)
+      .maybeSingle();
+    if (!br || !br.is_active) {
+      return { ok: false, error: "Cabang yang dipilih tidak ditemukan atau tidak aktif." };
+    }
   }
 
   const { data, error } = await admin.auth.admin.createUser({
@@ -46,12 +70,44 @@ export async function createUserAction(formData: FormData): Promise<{ ok: boolea
 
   const { error: profileError } = await admin
     .from("profiles")
-    .update({ full_name: parsed.data.full_name, role: parsed.data.role, is_active: true })
+    .update({
+      full_name: parsed.data.full_name,
+      role: parsed.data.role,
+      branch_id: branchId,
+      is_active: true,
+    })
     .eq("id", data.user.id);
 
   if (profileError) {
-    return { ok: false, error: "Akun dibuat, namun gagal mengatur role profil." };
+    return { ok: false, error: "Akun dibuat, namun gagal mengatur role/cabang profil." };
   }
+
+  revalidatePath("/admin/users");
+  return { ok: true };
+}
+
+export async function updateUserBranchAction(
+  userId: string,
+  branchId: string,
+): Promise<{ ok: boolean; error?: string }> {
+  await requireSuperAdmin();
+  const cleanBranchId = branchId.trim() || null;
+
+  const supabase = await createClient();
+  if (cleanBranchId) {
+    const { data: br } = await supabase
+      .from("branches")
+      .select("id, is_active")
+      .eq("id", cleanBranchId)
+      .maybeSingle();
+    if (!br) return { ok: false, error: "Cabang tidak ditemukan." };
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ branch_id: cleanBranchId })
+    .eq("id", userId);
+  if (error) return { ok: false, error: "Gagal mengubah cabang user." };
 
   revalidatePath("/admin/users");
   return { ok: true };

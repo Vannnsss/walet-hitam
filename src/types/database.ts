@@ -1,11 +1,25 @@
 export type UserRole = "super_admin" | "admin" | "student";
 
+export interface Branch {
+  id: string;
+  code: string;
+  name: string;
+  address: string;
+  phone: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Profile {
   id: string;
   full_name: string;
   email: string;
   role: UserRole;
   is_active: boolean;
+  branch_id: string | null;
+  branch_name?: string | null;
+  branch_is_active?: boolean | null;
   created_at: string;
 }
 

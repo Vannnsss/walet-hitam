@@ -60,7 +60,7 @@ export async function signInAction(
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("role, is_active")
+    .select("role, is_active, branch_id, branches(is_active)")
     .eq("id", data.user.id)
     .single();
 
@@ -72,6 +72,15 @@ export async function signInAction(
   if (!profile || !profile.is_active || (profile.role !== "admin" && profile.role !== "super_admin")) {
     await supabase.auth.signOut();
     return { error: `Akun ini tidak memiliki akses ke Dashboard ERP (role: ${profile?.role ?? "tidak ada"}).` };
+  }
+
+  if (profile.role === "admin") {
+    const branch = Array.isArray(profile.branches) ? profile.branches[0] : profile.branches;
+    const branchActive = (branch as { is_active?: boolean } | null)?.is_active;
+    if (!profile.branch_id || !branchActive) {
+      await supabase.auth.signOut();
+      return { error: "Akun Web Admin ini belum terhubung ke cabang aktif. Hubungi Super Admin." };
+    }
   }
 
   const nextPath = parsed.data.next?.startsWith("/admin") ? parsed.data.next : "/admin";

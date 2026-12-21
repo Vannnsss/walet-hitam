@@ -120,7 +120,7 @@ export async function updateCompetitionRegistrationAction(
   verificationStatus: "pending" | "verified" | "revision" | "rejected",
   medal: "none" | "gold" | "silver" | "bronze",
 ): Promise<{ ok: boolean; error?: string }> {
-  await requireAdmin();
+  const profile = await requireAdmin();
   const parsed = regUpdateSchema.safeParse({
     id,
     competition_id: competitionId,
@@ -130,6 +130,15 @@ export async function updateCompetitionRegistrationAction(
   if (!parsed.success) return { ok: false, error: "Input tidak valid." };
 
   const supabase = await createClient();
+  if (profile.role !== "super_admin") {
+    const { data: reg } = await supabase
+      .from("competition_registrations")
+      .select("id, students!inner(branch_id)")
+      .eq("id", parsed.data.id)
+      .eq("students.branch_id", profile.branch_id ?? "")
+      .maybeSingle();
+    if (!reg) return { ok: false, error: "Akses ditolak: peserta bukan dari cabang Anda." };
+  }
   const { error } = await supabase
     .from("competition_registrations")
     .update({

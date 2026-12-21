@@ -15,7 +15,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Belt, StudentStatus } from "@/types/database";
+import type { Belt, Branch, StudentStatus } from "@/types/database";
 
 export interface StudentRow {
   id: string;
@@ -31,6 +31,8 @@ export interface StudentRow {
   parent_phone: string;
   school_name: string;
   education_level: string;
+  branch_id: string | null;
+  branch_name: string;
   current_belt_id: string;
   belt_name: string;
   belt_color: string;
@@ -56,15 +58,22 @@ const statusMeta: Record<StudentStatus, { label: string; variant: "gold" | "succ
 export function StudentsClient({
   students,
   belts,
+  branches = [],
+  isSuperAdmin = false,
   initialStatusFilter = "all",
+  initialBranchFilter = "all",
 }: {
   students: StudentRow[];
   belts: Belt[];
+  branches?: Branch[];
+  isSuperAdmin?: boolean;
   initialStatusFilter?: string;
+  initialBranchFilter?: string;
 }) {
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
   const [beltFilter, setBeltFilter] = useState("all");
+  const [branchFilter, setBranchFilter] = useState(initialBranchFilter);
   const [addOpen, setAddOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -73,9 +82,10 @@ export function StudentsClient({
       students.filter((s) => {
         if (statusFilter !== "all" && s.status !== statusFilter) return false;
         if (beltFilter !== "all" && s.current_belt_id !== beltFilter) return false;
+        if (isSuperAdmin && branchFilter !== "all" && s.branch_id !== branchFilter) return false;
         return true;
       }),
-    [students, statusFilter, beltFilter],
+    [students, statusFilter, beltFilter, branchFilter, isSuperAdmin],
   );
 
   const columns = useMemo<ColumnDef<StudentRow>[]>(
@@ -113,6 +123,11 @@ export function StudentsClient({
           const ag = getIpsiAgeGroup(row.original.birth_date);
           return <span className="text-xs">{ag ? AGE_GROUP_LABELS[ag] : "-"}</span>;
         },
+      },
+      {
+        accessorKey: "branch_name",
+        header: "Cabang",
+        cell: ({ row }) => <span className="text-xs text-neutral-300">{row.original.branch_name}</span>,
       },
       {
         accessorKey: "belt_name",
@@ -254,6 +269,19 @@ export function StudentsClient({
                   ))}
                 </select>
               </div>
+              {isSuperAdmin && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="m-branch">Cabang *</Label>
+                  <select id="m-branch" name="branch_id" required className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900">
+                    <option value="">-- Pilih Cabang --</option>
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.code} — {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="m-status">Status *</Label>
                 <select id="m-status" name="status" defaultValue="active" className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900">
@@ -293,6 +321,20 @@ export function StudentsClient({
               <option value="inactive">Nonaktif</option>
               <option value="rejected">Ditolak</option>
             </select>
+            {isSuperAdmin && (
+              <select
+                value={branchFilter}
+                onChange={(e) => setBranchFilter(e.target.value)}
+                className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                <option value="all">Semua Cabang</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.code} — {b.name}
+                  </option>
+                ))}
+              </select>
+            )}
             <select
               value={beltFilter}
               onChange={(e) => setBeltFilter(e.target.value)}
@@ -326,6 +368,7 @@ export function StudentsClient({
             `data-siswa-${new Date().toISOString().slice(0, 10)}.csv`,
             [
               "No. Induk Periode",
+              "Cabang",
               "Nama Lengkap",
               "NIK",
               "Jenis Kelamin",
@@ -354,6 +397,7 @@ export function StudentsClient({
               const ag = getIpsiAgeGroup(r.birth_date);
               return [
                 r.registration_number,
+                r.branch_name,
                 r.full_name,
                 r.nik,
                 r.gender === "putra" ? "Putra" : "Putri",

@@ -3,7 +3,7 @@
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireAdmin, requireSuperAdmin } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { verifyFileMagicBytes } from "@/lib/security";
 
@@ -50,7 +50,7 @@ const manualStudentSchema = z.object({
 });
 
 export async function createStudentManualAction(formData: FormData): Promise<{ ok: boolean; error?: string }> {
-  await requireAdmin();
+  const profile = await requireAdmin();
   const parsed = manualStudentSchema.safeParse({
     registration_number: formData.get("registration_number") ?? "",
     full_name: formData.get("full_name"),
@@ -75,6 +75,22 @@ export async function createStudentManualAction(formData: FormData): Promise<{ o
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Data siswa tidak valid." };
   }
 
+  // Admin cabang wajib memakai branch_id dari session (abaikan input client)
+  let branchId: string | null = null;
+  if (profile.role === "super_admin") {
+    const rawBranchId = String(formData.get("branch_id") ?? "").trim();
+    if (!z.string().uuid().safeParse(rawBranchId).success) {
+      return { ok: false, error: "Pilih cabang siswa." };
+    }
+    branchId = rawBranchId;
+  } else {
+    branchId = profile.branch_id;
+  }
+
+  if (!branchId) {
+    return { ok: false, error: "Akun belum terhubung ke cabang aktif." };
+  }
+
   const now = new Date();
   const autoRegNo = `WH-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(
     now.getDate(),
@@ -83,6 +99,7 @@ export async function createStudentManualAction(formData: FormData): Promise<{ o
   const supabase = await createClient();
   const { error } = await supabase.from("students").insert({
     ...parsed.data,
+    branch_id: branchId,
     registration_number: parsed.data.registration_number || autoRegNo,
     notes: parsed.data.notes || null,
   });
@@ -103,7 +120,7 @@ export async function createStudentManualAction(formData: FormData): Promise<{ o
 }
 
 export async function updateStudentAction(formData: FormData): Promise<{ ok: boolean; error?: string }> {
-  await requireAdmin();
+  const profile = await requireAdmin();
   const studentId = String(formData.get("id") ?? "").trim();
   if (!studentId) return { ok: false, error: "ID siswa tidak valid." };
 
@@ -136,7 +153,7 @@ export async function updateStudentAction(formData: FormData): Promise<{ ok: boo
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
+  let query = supabase
     .from("students")
     .update({
       registration_number: parsed.data.registration_number,
@@ -159,6 +176,12 @@ export async function updateStudentAction(formData: FormData): Promise<{ ok: boo
     })
     .eq("id", studentId);
 
+  if (profile.role !== "super_admin") {
+    query = query.eq("branch_id", profile.branch_id ?? "");
+  }
+
+  const { error } = await query;
+
   if (error) {
     return {
       ok: false,
@@ -180,12 +203,16 @@ export async function updateStudentStatusAction(
   status: "pending" | "active" | "inactive" | "rejected",
   notes: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  await requireAdmin();
+  const profile = await requireAdmin();
   const supabase = await createClient();
-  const { error } = await supabase
+  let query = supabase
     .from("students")
     .update({ status, notes: notes.trim() || null })
     .eq("id", studentId);
+  if (profile.role !== "super_admin") {
+    query = query.eq("branch_id", profile.branch_id ?? "");
+  }
+  const { error } = await query;
 
   if (error) return { ok: false, error: "Gagal memperbarui status siswa." };
 
@@ -196,9 +223,13 @@ export async function updateStudentStatusAction(
 }
 
 export async function deleteStudentAction(studentId: string): Promise<{ ok: boolean; error?: string }> {
-  await requireSuperAdmin();
+  const profile = await requireAdmin();
   const supabase = await createClient();
-  const { error } = await supabase.from("students").delete().eq("id", studentId);
+  let query = supabase.from("students").delete().eq("id", studentId);
+  if (profile.role !== "super_admin") {
+    query = query.eq("branch_id", profile.branch_id ?? "");
+  }
+  const { error } = await query;
   if (error) return { ok: false, error: "Gagal menghapus data siswa." };
 
   revalidatePath("/admin");
@@ -209,11 +240,37 @@ export async function deleteStudentAction(studentId: string): Promise<{ ok: bool
 export async function getSignedDocumentUrlAction(
   objectPath: string,
 ): Promise<{ ok: boolean; url?: string; error?: string }> {
-  await requireAdmin();
+  const profile = await requireAdmin();
   if (!objectPath || objectPath.includes("..")) {
     return { ok: false, error: "Path dokumen tidak valid." };
   }
   const admin = createAdminClient();
+  if (profile.role !== "super_admin") {
+    // Verifikasi kepemilikan path karena createAdminClient() bypass RLS
+    const { data: owned } = await admin
+      .from("students")
+      .select("id")
+      .eq("branch_id", profile.branch_id ?? "")
+      .or(
+        `photo_url.eq.${objectPath},birth_cert_url.eq.${objectPath},kk_url.eq.${objectPath},health_cert_url.eq.${objectPath},parent_consent_url.eq.${objectPath}`,
+      )
+      .limit(1)
+      .maybeSingle();
+    const { data: ownedComp } = owned
+      ? { data: owned }
+      : await admin
+          .from("competition_registrations")
+          .select("id, students!inner(branch_id)")
+          .eq("students.branch_id", profile.branch_id ?? "")
+          .or(
+            `health_cert_url.eq.${objectPath},parent_consent_url.eq.${objectPath},payment_proof_url.eq.${objectPath}`,
+          )
+          .limit(1)
+          .maybeSingle();
+    if (!ownedComp) {
+      return { ok: false, error: "Akses ditolak: berkas bukan milik cabang Anda." };
+    }
+  }
   const { data, error } = await admin.storage
     .from("student-documents")
     .createSignedUrl(objectPath, 60);
@@ -227,7 +284,7 @@ export async function getSignedDocumentUrlAction(
 export async function getSignedDocumentUrlsBatchAction(
   objectPaths: string[],
 ): Promise<{ ok: boolean; urls: Record<string, string>; error?: string }> {
-  await requireAdmin();
+  const profile = await requireAdmin();
   const uniquePaths = Array.from(
     new Set(objectPaths.filter((p) => typeof p === "string" && p.length > 0 && !p.includes(".."))),
   );
@@ -235,9 +292,26 @@ export async function getSignedDocumentUrlsBatchAction(
     return { ok: true, urls: {} };
   }
   const admin = createAdminClient();
+  let allowedPaths = uniquePaths;
+  if (profile.role !== "super_admin") {
+    const { data: branchStudents } = await admin
+      .from("students")
+      .select("photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url")
+      .eq("branch_id", profile.branch_id ?? "");
+    const pathSet = new Set<string>();
+    for (const s of branchStudents ?? []) {
+      for (const v of [s.photo_url, s.birth_cert_url, s.kk_url, s.health_cert_url, s.parent_consent_url]) {
+        if (typeof v === "string" && v) pathSet.add(v);
+      }
+    }
+    allowedPaths = uniquePaths.filter((p) => pathSet.has(p));
+    if (allowedPaths.length === 0) {
+      return { ok: true, urls: {} };
+    }
+  }
   const { data, error } = await admin.storage
     .from("student-documents")
-    .createSignedUrls(uniquePaths, 60 * 60 * 24 * 7);
+    .createSignedUrls(allowedPaths, 60 * 60 * 24 * 7);
 
   if (error || !data) {
     return { ok: false, urls: {}, error: "Gagal membuat tautan berkas." };
@@ -255,7 +329,7 @@ export async function getSignedDocumentUrlsBatchAction(
 export async function uploadStudentDocumentAction(
   formData: FormData,
 ): Promise<{ ok: boolean; path?: string; error?: string }> {
-  await requireAdmin();
+  const profile = await requireAdmin();
   const studentId = String(formData.get("student_id") ?? "").trim();
   const field = String(formData.get("field") ?? "").trim() as StudentDocField;
   const file = formData.get("file");
@@ -285,12 +359,15 @@ export async function uploadStudentDocumentAction(
   const admin = createAdminClient();
   const { data: student } = await admin
     .from("students")
-    .select("registration_number, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url")
+    .select("branch_id, registration_number, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url")
     .eq("id", studentId)
     .single();
 
   if (!student) {
     return { ok: false, error: "Data siswa tidak ditemukan." };
+  }
+  if (profile.role !== "super_admin" && student.branch_id !== profile.branch_id) {
+    return { ok: false, error: "Akses ditolak: siswa berasal dari cabang lain." };
   }
 
   const oldPath = student[field] as string | null;
@@ -328,7 +405,7 @@ export async function deleteStudentDocumentAction(
   studentId: string,
   field: StudentDocField,
 ): Promise<{ ok: boolean; error?: string }> {
-  await requireAdmin();
+  const profile = await requireAdmin();
   if (!studentId || !(field in DOC_FIELD_ALLOWED)) {
     return { ok: false, error: "Parameter berkas tidak valid." };
   }
@@ -336,12 +413,15 @@ export async function deleteStudentDocumentAction(
   const admin = createAdminClient();
   const { data: student } = await admin
     .from("students")
-    .select("photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url")
+    .select("branch_id, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url")
     .eq("id", studentId)
     .single();
 
   if (!student) {
     return { ok: false, error: "Data siswa tidak ditemukan." };
+  }
+  if (profile.role !== "super_admin" && student.branch_id !== profile.branch_id) {
+    return { ok: false, error: "Akses ditolak: siswa berasal dari cabang lain." };
   }
 
   const oldPath = student[field] as string | null;

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Award,
+  Building2,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -29,6 +30,7 @@ const iconMap = {
   Users,
   Award,
   Trophy,
+  Building2,
   ShieldCheck,
 } as const;
 
@@ -161,9 +163,14 @@ export function AdminShell({
               <p className="text-sm font-medium text-white">
                 {profile.full_name || profile.email}
               </p>
-              <Badge variant={profile.role === "super_admin" ? "gold" : "crimson"}>
-                {profile.role === "super_admin" ? "Super Admin" : "Admin / Pelatih"}
-              </Badge>
+              <div className="flex items-center justify-end gap-1.5">
+                {profile.role === "admin" && profile.branch_name && (
+                  <Badge variant="secondary">{profile.branch_name}</Badge>
+                )}
+                <Badge variant={profile.role === "super_admin" ? "gold" : "crimson"}>
+                  {profile.role === "super_admin" ? "Super Admin" : "Admin Cabang"}
+                </Badge>
+              </div>
             </div>
           </div>
         </header>

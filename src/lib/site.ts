@@ -20,6 +20,7 @@ export const siteConfig = {
     { label: "Data Siswa", href: "/admin/students", icon: "Users" },
     { label: "Sabuk", href: "/admin/belts", icon: "Award" },
     { label: "Data Lomba", href: "/admin/competitions", icon: "Trophy" },
+    { label: "Manajemen Cabang", href: "/admin/branches", icon: "Building2", superAdminOnly: true },
     { label: "Manajemen User", href: "/admin/users", icon: "ShieldCheck", superAdminOnly: true },
   ],
 } as const;

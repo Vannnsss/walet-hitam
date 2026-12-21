@@ -28,24 +28,29 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { formatDateId, formatRupiah } from "@/lib/utils";
-import type { Belt, Competition, WeightClass } from "@/types/database";
+import type { Belt, Branch, Competition, WeightClass } from "@/types/database";
 
 type FileKey = "photo" | "birth_cert" | "kk" | "health_cert" | "parent_consent" | "payment_proof";
 
 export function RegistrationForm({
   belts,
+  branches,
   weightClasses,
   competitions,
   defaultType,
   defaultEventId,
+  defaultBranchId,
   lockedMode = false,
 }: {
   belts: Belt[];
+  branches: Pick<Branch, "id" | "code" | "name" | "address">[];
   weightClasses: WeightClass[];
   competitions: Pick<Competition, "id" | "title" | "start_date" | "location" | "registration_fee">[];
   defaultType?: "siswa" | "lomba" | "keduanya";
   defaultEventId?: string;
+  defaultBranchId?: string;
   lockedMode?: boolean;
 }) {
   const [submitting, setSubmitting] = useState(false);
@@ -71,6 +76,7 @@ export function RegistrationForm({
       parent_phone: "",
       school_name: "",
       education_level: "sd_mi",
+      branch_id: defaultBranchId ?? (branches.length === 1 ? branches[0].id : ""),
       registration_type: defaultType ?? (defaultEventId ? "lomba" : "siswa"),
       current_belt_id: belts[0]?.id ?? "",
       height_cm: 150,
@@ -97,6 +103,16 @@ export function RegistrationForm({
   const registrationType = watch("registration_type");
   const competitionId = watch("competition_id");
   const category = watch("category");
+  const branchId = watch("branch_id");
+  const branchOptions = useMemo(
+    () =>
+      branches.map((b) => ({
+        value: b.id,
+        label: `${b.name} (${b.code})`,
+        hint: b.address || undefined,
+      })),
+    [branches],
+  );
 
   const needsCompetition = registrationType === "lomba" || registrationType === "keduanya";
 
@@ -161,6 +177,9 @@ export function RegistrationForm({
       setValue("school_name", s.school_name, { shouldValidate: true });
       setValue("education_level", s.education_level, { shouldValidate: true });
       setValue("current_belt_id", s.current_belt_id, { shouldValidate: true });
+      if (s.branch_id && branches.some((b) => b.id === s.branch_id)) {
+        setValue("branch_id", s.branch_id, { shouldValidate: true });
+      }
       if (s.height_cm) setValue("height_cm", s.height_cm, { shouldValidate: true });
       if (s.weight_kg) setValue("weight_kg", s.weight_kg, { shouldValidate: true });
       toast.success(`Data ${s.full_name} berhasil dimuat! Silakan lengkapi data yang belum ada.`);
@@ -465,6 +484,20 @@ export function RegistrationForm({
             </CardDescription>
           </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="branch_id">Cabang Pendaftaran *</Label>
+                <SearchableSelect
+                  id="branch_id"
+                  options={branchOptions}
+                  value={branchId}
+                  onChange={(val) => setValue("branch_id", val, { shouldValidate: true })}
+                  placeholder="-- Cari & pilih cabang --"
+                  searchPlaceholder="Ketik nama, kode, atau alamat cabang..."
+                  emptyText="Tidak ada cabang aktif ditemukan."
+                />
+                {errors.branch_id && <p className="text-xs text-red-600">{errors.branch_id.message}</p>}
+              </div>
+
               {lockedMode ? (
                 <input type="hidden" {...register("registration_type")} />
               ) : (

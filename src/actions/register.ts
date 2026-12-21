@@ -25,6 +25,7 @@ export interface ExistingStudentPrefill {
   parent_phone: string;
   school_name: string;
   education_level: "paud_tk" | "sd_mi" | "smp_mts" | "sma_smk_ma" | "mahasiswa_umum";
+  branch_id: string | null;
   current_belt_id: string;
   height_cm: number | null;
   weight_kg: number | null;
@@ -74,7 +75,7 @@ export async function lookupStudentForCompetitionAction(
   const { data, error } = await supabase
     .from("students")
     .select(
-      "id, registration_number, full_name, nik, gender, birth_place, birth_date, address, phone, parent_name, parent_phone, school_name, education_level, current_belt_id, height_cm, weight_kg, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url",
+      "id, registration_number, full_name, nik, gender, birth_place, birth_date, address, phone, parent_name, parent_phone, school_name, education_level, branch_id, current_belt_id, height_cm, weight_kg, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url",
     )
     .eq("nik", cleanNik)
     .eq("birth_date", cleanBirth)
@@ -105,6 +106,7 @@ export async function lookupStudentForCompetitionAction(
       parent_phone: data.parent_phone as string,
       school_name: data.school_name as string,
       education_level: data.education_level as ExistingStudentPrefill["education_level"],
+      branch_id: (data.branch_id as string | null) ?? null,
       current_belt_id: data.current_belt_id as string,
       height_cm: data.height_cm as number | null,
       weight_kg: data.weight_kg as number | null,
@@ -176,6 +178,7 @@ export async function submitRegistrationAction(formData: FormData): Promise<Regi
     parent_phone: formData.get("parent_phone"),
     school_name: formData.get("school_name"),
     education_level: formData.get("education_level"),
+    branch_id: formData.get("branch_id"),
     registration_type: formData.get("registration_type"),
     current_belt_id: formData.get("current_belt_id"),
     height_cm: formData.get("height_cm"),
@@ -204,6 +207,20 @@ export async function submitRegistrationAction(formData: FormData): Promise<Regi
     return {
       ok: false,
       error: "Konfigurasi server Supabase belum lengkap. Hubungi administrator.",
+    };
+  }
+
+  // Validasi cabang ada dan aktif di server
+  const { data: branchRow } = await supabase
+    .from("branches")
+    .select("id, is_active")
+    .eq("id", data.branch_id)
+    .maybeSingle();
+
+  if (!branchRow || !branchRow.is_active) {
+    return {
+      ok: false,
+      error: "Cabang yang dipilih tidak ditemukan atau sedang nonaktif.",
     };
   }
 
@@ -392,6 +409,7 @@ export async function submitRegistrationAction(formData: FormData): Promise<Regi
           address: data.address,
           school_name: data.school_name,
           education_level: data.education_level,
+          branch_id: data.branch_id,
           current_belt_id: assignedBeltId,
           height_cm: data.height_cm,
           weight_kg: data.weight_kg,

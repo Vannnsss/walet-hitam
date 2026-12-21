@@ -46,12 +46,10 @@ export interface EditableStudent {
 export function StudentDetailActions({
   student,
   belts,
-  isSuperAdmin,
   documents,
 }: {
   student: EditableStudent;
   belts: Belt[];
-  isSuperAdmin: boolean;
   documents: { field: StudentDocField; label: string; path: string | null }[];
 }) {
   const router = useRouter();
@@ -294,25 +292,23 @@ export function StudentDetailActions({
               <Button type="button" variant="destructive" disabled={saving} onClick={() => handleSave("rejected")}>
                 Reject
               </Button>
-              {isSuperAdmin && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="ml-auto text-red-400"
-                  onClick={async () => {
-                    if (!confirm("Hapus permanen data siswa ini?")) return;
-                    const res = await deleteStudentAction(student.id);
-                    if (res.ok) {
-                      toast.success("Data siswa dihapus.");
-                      router.push("/admin/students");
-                    } else {
-                      toast.error(res.error);
-                    }
-                  }}
-                >
-                  <Trash2 className="h-4 w-4" /> Hapus Permanen
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="outline"
+                className="ml-auto text-red-400"
+                onClick={async () => {
+                  if (!confirm("Hapus permanen data siswa ini?")) return;
+                  const res = await deleteStudentAction(student.id);
+                  if (res.ok) {
+                    toast.success("Data siswa dihapus.");
+                    router.push("/admin/students");
+                  } else {
+                    toast.error(res.error);
+                  }
+                }}
+              >
+                <Trash2 className="h-4 w-4" /> Hapus Permanen
+              </Button>
             </div>
           </CardContent>
         </Card>

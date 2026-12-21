@@ -25,7 +25,8 @@ export const registrationSchema = z
     school_name: z.string().trim().min(2, "Asal sekolah / instansi wajib diisi.").max(120),
     education_level: z.enum(["paud_tk", "sd_mi", "smp_mts", "sma_smk_ma", "mahasiswa_umum"]),
 
-    // Step 2: Silat, Fisik & Lomba
+    // Step 2: Cabang, Silat, Fisik & Lomba
+    branch_id: z.string().uuid("Pilih cabang pendaftaran."),
     registration_type: z.enum(["siswa", "lomba", "keduanya"]),
     current_belt_id: z.string().uuid("Pilih tingkatan sabuk."),
     height_cm: z.coerce.number().min(50, "Tinggi badan minimal 50 cm.").max(250, "Tinggi badan maksimal 250 cm."),

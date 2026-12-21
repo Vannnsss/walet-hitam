@@ -26,7 +26,7 @@ export default async function StudentDetailPage({
     supabase
       .from("students")
       .select(
-        "id, registration_number, full_name, nik, gender, birth_place, birth_date, phone, parent_name, parent_phone, address, school_name, education_level, current_belt_id, height_cm, weight_kg, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url, status, notes, created_at, belts(name, color_hex)",
+        "id, branch_id, registration_number, full_name, nik, gender, birth_place, birth_date, phone, parent_name, parent_phone, address, school_name, education_level, current_belt_id, height_cm, weight_kg, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url, status, notes, created_at, belts(name, color_hex)",
       )
       .eq("id", id)
       .single(),
@@ -43,6 +43,9 @@ export default async function StudentDetailPage({
 
   if (!studentRes.data) notFound();
   const s = studentRes.data;
+  if (profile.role !== "super_admin" && s.branch_id !== profile.branch_id) {
+    notFound();
+  }
   const belt = Array.isArray(s.belts) ? s.belts[0] : s.belts;
   const age = calculateAge(s.birth_date as string);
   const ageGroup = getIpsiAgeGroup(s.birth_date as string);
@@ -110,7 +113,6 @@ export default async function StudentDetailPage({
           notes: (s.notes as string | null) ?? null,
         }}
         belts={(beltsRes.data ?? []) as Belt[]}
-        isSuperAdmin={profile.role === "super_admin"}
         documents={[
           { field: "photo_url", label: "Pas Foto 3x4 (Opsional)", path: s.photo_url as string | null },
           { field: "birth_cert_url", label: "Akta Kelahiran", path: s.birth_cert_url as string | null },

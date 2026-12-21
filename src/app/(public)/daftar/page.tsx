@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Trophy, UserPlus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { RegistrationForm } from "./registration-form";
-import type { Belt, Competition, WeightClass } from "@/types/database";
+import type { Belt, Branch, Competition, WeightClass } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export const metadata = {
 export default async function DaftarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tipe?: string; event?: string }>;
+  searchParams: Promise<{ tipe?: string; event?: string; cabang?: string }>;
 }) {
   const params = await searchParams;
   const selectedMode: "siswa" | "lomba" | null =
@@ -24,16 +24,22 @@ export default async function DaftarPage({
         : null;
 
   let belts: Belt[] = [];
+  let branches: Pick<Branch, "id" | "code" | "name" | "address">[] = [];
   let weightClasses: WeightClass[] = [];
   let competitions: Pick<Competition, "id" | "title" | "start_date" | "location" | "registration_fee">[] = [];
 
   try {
     const supabase = await createClient();
-    const [beltsRes, wcRes, compsRes] = await Promise.all([
+    const [beltsRes, branchesRes, wcRes, compsRes] = await Promise.all([
       supabase
         .from("belts")
         .select("id, name, level_order, color_hex, min_months, description, created_at")
         .order("level_order", { ascending: true }),
+      supabase
+        .from("branches")
+        .select("id, code, name, address")
+        .eq("is_active", true)
+        .order("name", { ascending: true }),
       supabase
         .from("weight_classes")
         .select("id, age_group, gender, class_code, label, min_weight_kg, max_weight_kg, sort_order")
@@ -46,11 +52,18 @@ export default async function DaftarPage({
     ]);
 
     belts = (beltsRes.data ?? []) as Belt[];
+    branches = (branchesRes.data ?? []) as typeof branches;
     weightClasses = (wcRes.data ?? []) as WeightClass[];
     competitions = (compsRes.data ?? []) as typeof competitions;
   } catch {
     belts = [];
+    branches = [];
   }
+
+  const branchCodeParam = params.cabang?.trim().toUpperCase();
+  const matchedBranch = branchCodeParam
+    ? branches.find((b) => b.code.toUpperCase() === branchCodeParam)
+    : undefined;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
@@ -125,12 +138,14 @@ export default async function DaftarPage({
         </div>
       ) : (
         <RegistrationForm
-          key={`${selectedMode}-${params.event ?? ""}`}
+          key={`${selectedMode}-${params.event ?? ""}-${matchedBranch?.id ?? ""}`}
           belts={belts}
+          branches={branches}
           weightClasses={weightClasses}
           competitions={competitions}
           defaultType={selectedMode}
           defaultEventId={params.event}
+          defaultBranchId={matchedBranch?.id}
           lockedMode
         />
       )}
