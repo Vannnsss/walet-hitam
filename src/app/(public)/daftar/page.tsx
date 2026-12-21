@@ -118,7 +118,7 @@ export default async function DaftarPage({
                 <ArrowRight className="h-4 w-4 text-neutral-400 transition-transform group-hover:translate-x-0.5" />
               </p>
               <p className="mt-1 text-xs text-neutral-400">
-                Pilih event kejuaraan, kategori Tanding/Seni, kelas berat, &amp; surat sehat.
+                Pilih event kejuaraan, kategori Tanding/Seni, &amp; kelas berat.
               </p>
             </div>
           </Link>
