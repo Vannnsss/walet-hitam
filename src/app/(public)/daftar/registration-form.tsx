@@ -32,7 +32,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { formatDateId, formatRupiah } from "@/lib/utils";
 import type { Belt, Branch, Competition, WeightClass } from "@/types/database";
 
-type FileKey = "photo" | "birth_cert" | "kk" | "parent_consent" | "payment_proof";
+type FileKey = "photo" | "birth_cert" | "kk" | "health_cert" | "parent_consent" | "payment_proof";
 
 export function RegistrationForm({
   belts,
@@ -694,6 +694,7 @@ export function RegistrationForm({
                   { key: "photo", label: "Pas Foto 3x4 (Opsional)", accept: "image/jpeg,image/png,image/webp", required: false },
                   { key: "birth_cert", label: "Scan/Foto Akta Kelahiran", accept: "image/jpeg,image/png,image/webp,application/pdf", required: true },
                   { key: "kk", label: "Kartu Keluarga / KTP / KIA", accept: "image/jpeg,image/png,image/webp,application/pdf", required: true },
+                  { key: "health_cert", label: "Sertifikat (Opsional)", accept: "image/jpeg,image/png,image/webp,application/pdf", required: false },
                   { key: "parent_consent", label: "Surat Izin Orang Tua (Bermeterai)", accept: "image/jpeg,image/png,image/webp,application/pdf", required: true },
                   { key: "payment_proof", label: "Bukti Pembayaran (Opsional)", accept: "image/jpeg,image/png,image/webp,application/pdf", required: false },
                 ] as const

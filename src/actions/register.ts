@@ -255,7 +255,7 @@ export async function submitRegistrationAction(formData: FormData): Promise<Regi
     { key: "photo", required: false, label: "Pas Foto 3x4" },
     { key: "birth_cert", required: !existingStudent?.birth_cert_url, label: "Akta Kelahiran" },
     { key: "kk", required: !existingStudent?.kk_url, label: "Kartu Keluarga / KTP / KIA" },
-    { key: "health_cert", required: false, label: "Surat Keterangan Sehat" },
+    { key: "health_cert", required: false, label: "Sertifikat" },
     { key: "parent_consent", required: !existingStudent?.parent_consent_url, label: "Surat Izin Orang Tua" },
     { key: "payment_proof", required: false, label: "Bukti Pembayaran" },
   ] as const;
@@ -277,6 +277,9 @@ export async function submitRegistrationAction(formData: FormData): Promise<Regi
     const ext = ALLOWED_MIME_EXT[raw.type];
     if (!ext) {
       return { ok: false, error: `Format ${field.label} harus JPG, PNG, WebP, atau PDF.` };
+    }
+    if (field.key === "photo" && raw.type === "application/pdf") {
+      return { ok: false, error: "Pas Foto 3x4 harus berupa gambar (JPG, PNG, atau WebP)." };
     }
     validatedFiles.push({ key: field.key, file: raw, ext });
   }

@@ -117,7 +117,7 @@ export default async function StudentDetailPage({
           { field: "photo_url", label: "Pas Foto 3x4 (Opsional)", path: s.photo_url as string | null },
           { field: "birth_cert_url", label: "Akta Kelahiran", path: s.birth_cert_url as string | null },
           { field: "kk_url", label: "Kartu Keluarga / KTP / KIA", path: s.kk_url as string | null },
-          { field: "health_cert_url", label: "Surat Keterangan Sehat / Dokter (Opsional)", path: s.health_cert_url as string | null },
+          { field: "health_cert_url", label: "Sertifikat (Opsional)", path: s.health_cert_url as string | null },
           { field: "parent_consent_url", label: "Surat Izin Orang Tua", path: s.parent_consent_url as string | null },
         ]}
       />

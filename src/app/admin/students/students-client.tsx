@@ -391,7 +391,7 @@ export function StudentsClient({
               "Link Pas Foto 3x4",
               "Link Akta Kelahiran",
               "Link Kartu Keluarga / KTP / KIA",
-              "Link Surat Keterangan Sehat",
+              "Link Sertifikat",
               "Link Surat Izin Orang Tua",
             ],
             rows.map((r) => {
