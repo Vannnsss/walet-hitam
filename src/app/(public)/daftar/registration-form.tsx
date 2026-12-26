@@ -32,7 +32,14 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { formatDateId, formatRupiah } from "@/lib/utils";
 import type { Belt, Branch, Competition, WeightClass } from "@/types/database";
 
-type FileKey = "photo" | "birth_cert" | "kk" | "health_cert" | "parent_consent" | "payment_proof";
+type FileKey =
+  | "photo"
+  | "birth_cert"
+  | "kk"
+  | "health_cert"
+  | "parent_consent"
+  | "payment_proof"
+  | "student_statement";
 
 export function RegistrationForm({
   belts,
@@ -189,20 +196,6 @@ export function RegistrationForm({
   }
 
   async function onSubmit(values: RegistrationInput) {
-    const existingDocs = existingStudent?.docs;
-    const requiredKeys: { key: FileKey; label: string; alreadyStored?: boolean }[] = [
-      { key: "birth_cert", label: "Akta Kelahiran", alreadyStored: existingDocs?.birth_cert },
-      { key: "kk", label: "Kartu Keluarga / KTP / KIA", alreadyStored: existingDocs?.kk },
-      { key: "parent_consent", label: "Surat Izin Orang Tua", alreadyStored: existingDocs?.parent_consent },
-    ];
-
-    for (const req of requiredKeys) {
-      if (!files[req.key] && !req.alreadyStored) {
-        toast.error(`${req.label} wajib diunggah.`);
-        return;
-      }
-    }
-
     setSubmitting(true);
     try {
       const fd = new FormData();
@@ -691,12 +684,55 @@ export function RegistrationForm({
             <CardContent className="grid gap-4 sm:grid-cols-2">
               {(
                 [
-                  { key: "photo", label: "Pas Foto 3x4 (Opsional)", accept: "image/jpeg,image/png,image/webp", required: false },
-                  { key: "birth_cert", label: "Scan/Foto Akta Kelahiran", accept: "image/jpeg,image/png,image/webp,application/pdf", required: true },
-                  { key: "kk", label: "Kartu Keluarga / KTP / KIA", accept: "image/jpeg,image/png,image/webp,application/pdf", required: true },
-                  { key: "health_cert", label: "Sertifikat (Opsional)", accept: "image/jpeg,image/png,image/webp,application/pdf", required: false },
-                  { key: "parent_consent", label: "Surat Izin Orang Tua (Bermeterai)", accept: "image/jpeg,image/png,image/webp,application/pdf", required: true },
-                  { key: "payment_proof", label: "Bukti Pembayaran (Opsional)", accept: "image/jpeg,image/png,image/webp,application/pdf", required: false },
+                  {
+                    key: "photo",
+                    label: "Pas Foto 3x4 (Opsional)",
+                    accept: ".jpeg,.jpg,.png,image/jpeg,image/png",
+                    hint: "Format diperbolehkan: JPEG, JPG, PNG (maks. 2 MB)",
+                    required: false,
+                  },
+                  {
+                    key: "birth_cert",
+                    label: "Akta Kelahiran (Opsional)",
+                    accept: ".pdf,.jpeg,.jpg,.png,application/pdf,image/jpeg,image/png",
+                    hint: "Format diperbolehkan: PDF, JPEG, JPG, PNG (maks. 2 MB)",
+                    required: false,
+                  },
+                  {
+                    key: "kk",
+                    label: "Kartu Keluarga / KTP / KIA (Opsional)",
+                    accept: ".pdf,.jpeg,.jpg,.png,application/pdf,image/jpeg,image/png",
+                    hint: "Format diperbolehkan: PDF, JPEG, JPG, PNG (maks. 2 MB)",
+                    required: false,
+                  },
+                  {
+                    key: "health_cert",
+                    label: "Sertifikat (Opsional)",
+                    accept: ".pdf,.jpeg,.jpg,.png,application/pdf,image/jpeg,image/png",
+                    hint: "Format diperbolehkan: PDF, JPEG, JPG, PNG (maks. 2 MB)",
+                    required: false,
+                  },
+                  {
+                    key: "parent_consent",
+                    label: "Surat Izin Orang Tua (Opsional)",
+                    accept: ".pdf,.jpeg,.jpg,.png,application/pdf,image/jpeg,image/png",
+                    hint: "Format diperbolehkan: PDF, JPEG, JPG, PNG (maks. 2 MB)",
+                    required: false,
+                  },
+                  {
+                    key: "payment_proof",
+                    label: "Bukti Pembayaran (Opsional)",
+                    accept: ".pdf,.jpeg,.jpg,.png,application/pdf,image/jpeg,image/png",
+                    hint: "Format diperbolehkan: PDF, JPEG, JPG, PNG (maks. 2 MB)",
+                    required: false,
+                  },
+                  {
+                    key: "student_statement",
+                    label: "Surat Pernyataan Siswa (Opsional)",
+                    accept: ".pdf,.jpeg,.jpg,.png,application/pdf,image/jpeg,image/png",
+                    hint: "Format diperbolehkan: PDF, JPEG, JPG, PNG (maks. 2 MB)",
+                    required: false,
+                  },
                 ] as const
               ).map((field) => {
                 const chosen = files[field.key];
@@ -728,6 +764,7 @@ export function RegistrationForm({
                       onChange={(e) => handleFileChange(field.key, e)}
                       className="mt-2 block w-full text-xs text-neutral-400 file:mr-3 file:rounded-md file:border-0 file:bg-white/15 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-white/25"
                     />
+                    <p className="mt-1.5 text-[11px] text-neutral-400">{field.hint}</p>
                     {busy && (
                       <p className="mt-1.5 flex items-center gap-1 text-xs text-amber-400">
                         <Loader2 className="h-3 w-3 animate-spin" /> Mengompresi gambar...

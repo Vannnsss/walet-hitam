@@ -26,7 +26,7 @@ export default async function StudentDetailPage({
     supabase
       .from("students")
       .select(
-        "id, branch_id, registration_number, full_name, nik, gender, birth_place, birth_date, phone, parent_name, parent_phone, address, school_name, education_level, current_belt_id, height_cm, weight_kg, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url, status, notes, created_at, belts(name, color_hex)",
+        "id, branch_id, registration_number, full_name, nik, gender, birth_place, birth_date, phone, parent_name, parent_phone, address, school_name, education_level, current_belt_id, height_cm, weight_kg, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url, student_statement_url, status, notes, created_at, belts(name, color_hex)",
       )
       .eq("id", id)
       .single(),
@@ -118,7 +118,8 @@ export default async function StudentDetailPage({
           { field: "birth_cert_url", label: "Akta Kelahiran", path: s.birth_cert_url as string | null },
           { field: "kk_url", label: "Kartu Keluarga / KTP / KIA", path: s.kk_url as string | null },
           { field: "health_cert_url", label: "Sertifikat (Opsional)", path: s.health_cert_url as string | null },
-          { field: "parent_consent_url", label: "Surat Izin Orang Tua", path: s.parent_consent_url as string | null },
+          { field: "parent_consent_url", label: "Surat Izin Orang Tua (Opsional)", path: s.parent_consent_url as string | null },
+          { field: "student_statement_url", label: "Surat Pernyataan Siswa (Opsional)", path: s.student_statement_url as string | null },
         ]}
       />
 

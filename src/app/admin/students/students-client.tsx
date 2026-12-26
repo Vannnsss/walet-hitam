@@ -43,6 +43,7 @@ export interface StudentRow {
   kk_url: string | null;
   health_cert_url: string | null;
   parent_consent_url: string | null;
+  student_statement_url: string | null;
   status: StudentStatus;
   notes: string | null;
   created_at: string;
@@ -349,9 +350,14 @@ export function StudentsClient({
         }
         onExportCsv={async (rows) => {
           const allPaths = rows.flatMap((r) =>
-            [r.photo_url, r.birth_cert_url, r.kk_url, r.health_cert_url, r.parent_consent_url].filter(
-              (p): p is string => Boolean(p),
-            ),
+            [
+              r.photo_url,
+              r.birth_cert_url,
+              r.kk_url,
+              r.health_cert_url,
+              r.parent_consent_url,
+              r.student_statement_url,
+            ].filter((p): p is string => Boolean(p)),
           );
           let urlMap: Record<string, string> = {};
           if (allPaths.length > 0) {
@@ -393,6 +399,7 @@ export function StudentsClient({
               "Link Kartu Keluarga / KTP / KIA",
               "Link Sertifikat",
               "Link Surat Izin Orang Tua",
+              "Link Surat Pernyataan Siswa",
             ],
             rows.map((r) => {
               const ag = getIpsiAgeGroup(r.birth_date);
@@ -423,9 +430,10 @@ export function StudentsClient({
                 toUrl(r.kk_url),
                 toUrl(r.health_cert_url),
                 toUrl(r.parent_consent_url),
+                toUrl(r.student_statement_url),
               ];
             }),
-            [20, 21, 22, 23, 24],
+            [20, 21, 22, 23, 24, 25],
           );
           toast.success("File Excel (.xlsx) data siswa lengkap berhasil diunduh.");
         }}

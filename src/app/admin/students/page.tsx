@@ -20,7 +20,7 @@ export default async function AdminStudentsPage({
   let studentsQuery = supabase
     .from("students")
     .select(
-      "id, registration_number, full_name, nik, gender, birth_place, birth_date, address, phone, parent_name, parent_phone, school_name, education_level, branch_id, current_belt_id, height_cm, weight_kg, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url, status, notes, created_at, belts(name, color_hex), branches(name, code)",
+      "id, registration_number, full_name, nik, gender, birth_place, birth_date, address, phone, parent_name, parent_phone, school_name, education_level, branch_id, current_belt_id, height_cm, weight_kg, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url, student_statement_url, status, notes, created_at, belts(name, color_hex), branches(name, code)",
     )
     .order("created_at", { ascending: false });
 
@@ -71,6 +71,7 @@ export default async function AdminStudentsPage({
       kk_url: (row.kk_url as string | null) ?? null,
       health_cert_url: (row.health_cert_url as string | null) ?? null,
       parent_consent_url: (row.parent_consent_url as string | null) ?? null,
+      student_statement_url: (row.student_statement_url as string | null) ?? null,
       status: row.status as StudentStatus,
       notes: (row.notes as string | null) ?? null,
       created_at: row.created_at as string,

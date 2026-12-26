@@ -12,7 +12,8 @@ export type StudentDocField =
   | "birth_cert_url"
   | "kk_url"
   | "health_cert_url"
-  | "parent_consent_url";
+  | "parent_consent_url"
+  | "student_statement_url";
 
 const DOC_FIELD_ALLOWED: Record<StudentDocField, string> = {
   photo_url: "photo",
@@ -20,12 +21,12 @@ const DOC_FIELD_ALLOWED: Record<StudentDocField, string> = {
   kk_url: "kk",
   health_cert_url: "health_cert",
   parent_consent_url: "parent_consent",
+  student_statement_url: "student_statement",
 };
 
 const ALLOWED_DOC_MIME_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
-  "image/webp": "webp",
   "application/pdf": "pdf",
 };
 
@@ -252,7 +253,7 @@ export async function getSignedDocumentUrlAction(
       .select("id")
       .eq("branch_id", profile.branch_id ?? "")
       .or(
-        `photo_url.eq.${objectPath},birth_cert_url.eq.${objectPath},kk_url.eq.${objectPath},health_cert_url.eq.${objectPath},parent_consent_url.eq.${objectPath}`,
+        `photo_url.eq.${objectPath},birth_cert_url.eq.${objectPath},kk_url.eq.${objectPath},health_cert_url.eq.${objectPath},parent_consent_url.eq.${objectPath},student_statement_url.eq.${objectPath}`,
       )
       .limit(1)
       .maybeSingle();
@@ -296,11 +297,11 @@ export async function getSignedDocumentUrlsBatchAction(
   if (profile.role !== "super_admin") {
     const { data: branchStudents } = await admin
       .from("students")
-      .select("photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url")
+      .select("photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url, student_statement_url")
       .eq("branch_id", profile.branch_id ?? "");
     const pathSet = new Set<string>();
     for (const s of branchStudents ?? []) {
-      for (const v of [s.photo_url, s.birth_cert_url, s.kk_url, s.health_cert_url, s.parent_consent_url]) {
+      for (const v of [s.photo_url, s.birth_cert_url, s.kk_url, s.health_cert_url, s.parent_consent_url, s.student_statement_url]) {
         if (typeof v === "string" && v) pathSet.add(v);
       }
     }
@@ -345,10 +346,10 @@ export async function uploadStudentDocumentAction(
   }
   const ext = ALLOWED_DOC_MIME_EXT[file.type];
   if (!ext) {
-    return { ok: false, error: "Format file harus JPG, PNG, WebP, atau PDF." };
+    return { ok: false, error: "Format file harus PDF, JPEG, JPG, atau PNG." };
   }
   if (field === "photo_url" && file.type === "application/pdf") {
-    return { ok: false, error: "Pas Foto harus berupa gambar JPG, PNG, atau WebP." };
+    return { ok: false, error: "Pas Foto harus berupa gambar JPEG, JPG, atau PNG." };
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
@@ -359,7 +360,7 @@ export async function uploadStudentDocumentAction(
   const admin = createAdminClient();
   const { data: student } = await admin
     .from("students")
-    .select("branch_id, registration_number, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url")
+    .select("branch_id, registration_number, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url, student_statement_url")
     .eq("id", studentId)
     .single();
 
@@ -413,7 +414,7 @@ export async function deleteStudentDocumentAction(
   const admin = createAdminClient();
   const { data: student } = await admin
     .from("students")
-    .select("branch_id, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url")
+    .select("branch_id, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url, student_statement_url")
     .eq("id", studentId)
     .single();
 

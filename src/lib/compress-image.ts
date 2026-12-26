@@ -5,7 +5,6 @@ const MAX_DIMENSION = 1600;
 export const ALLOWED_DOC_MIMES = [
   "image/jpeg",
   "image/png",
-  "image/webp",
   "application/pdf",
 ] as const;
 
@@ -19,13 +18,13 @@ export async function prepareUploadFile(
 ): Promise<File> {
   const allowed: readonly string[] = options.allowPdf
     ? ALLOWED_DOC_MIMES
-    : ["image/jpeg", "image/png", "image/webp"];
+    : ["image/jpeg", "image/png"];
 
   if (!allowed.includes(file.type)) {
     throw new Error(
       options.allowPdf
-        ? "Format file harus JPG, PNG, WebP, atau PDF."
-        : "Format gambar harus JPG, PNG, atau WebP.",
+        ? "Format file harus PDF, JPEG, JPG, atau PNG."
+        : "Format gambar harus JPEG, JPG, atau PNG.",
     );
   }
 
@@ -51,11 +50,11 @@ export async function prepareUploadFile(
   ctx.drawImage(img, 0, 0, width, height);
 
   let quality = 0.82;
-  let blob = await canvasToBlob(canvas, "image/webp", quality);
+  let blob = await canvasToBlob(canvas, "image/jpeg", quality);
 
   while (blob && blob.size > TARGET_IMAGE_BYTES && quality > 0.35) {
     quality -= 0.12;
-    blob = await canvasToBlob(canvas, "image/webp", quality);
+    blob = await canvasToBlob(canvas, "image/jpeg", quality);
   }
 
   if (!blob || blob.size >= file.size) {
@@ -63,7 +62,7 @@ export async function prepareUploadFile(
   }
 
   const baseName = file.name.replace(/\.[^.]+$/, "");
-  return new File([blob], `${baseName}.webp`, { type: "image/webp" });
+  return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
 }
 
 function loadImage(file: File): Promise<HTMLImageElement> {

@@ -35,6 +35,7 @@ export interface ExistingStudentPrefill {
     kk: boolean;
     health_cert: boolean;
     parent_consent: boolean;
+    student_statement: boolean;
   };
 }
 
@@ -75,7 +76,7 @@ export async function lookupStudentForCompetitionAction(
   const { data, error } = await supabase
     .from("students")
     .select(
-      "id, registration_number, full_name, nik, gender, birth_place, birth_date, address, phone, parent_name, parent_phone, school_name, education_level, branch_id, current_belt_id, height_cm, weight_kg, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url",
+      "id, registration_number, full_name, nik, gender, birth_place, birth_date, address, phone, parent_name, parent_phone, school_name, education_level, branch_id, current_belt_id, height_cm, weight_kg, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url, student_statement_url",
     )
     .eq("nik", cleanNik)
     .eq("birth_date", cleanBirth)
@@ -116,6 +117,7 @@ export async function lookupStudentForCompetitionAction(
         kk: Boolean(data.kk_url),
         health_cert: Boolean(data.health_cert_url),
         parent_consent: Boolean(data.parent_consent_url),
+        student_statement: Boolean(data.student_statement_url),
       },
     },
   };
@@ -125,7 +127,6 @@ const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 const ALLOWED_MIME_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
-  "image/webp": "webp",
   "application/pdf": "pdf",
 };
 
@@ -233,13 +234,14 @@ export async function submitRegistrationAction(formData: FormData): Promise<Regi
     kk_url: string | null;
     health_cert_url: string | null;
     parent_consent_url: string | null;
+    student_statement_url: string | null;
   }
   let existingStudent: ExistingStudentRow | null = null;
 
   if (existingStudentIdRaw && needsCompetition) {
     const { data: found } = await supabase
       .from("students")
-      .select("id, registration_number, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url")
+      .select("id, registration_number, photo_url, birth_cert_url, kk_url, health_cert_url, parent_consent_url, student_statement_url")
       .eq("id", existingStudentIdRaw)
       .eq("nik", data.nik)
       .eq("birth_date", data.birth_date)
@@ -250,14 +252,15 @@ export async function submitRegistrationAction(formData: FormData): Promise<Regi
     }
   }
 
-  // Validasi file wajib di server — foto & ket sehat/dokter bersifat opsional
+  // Seluruh berkas persyaratan bersifat opsional
   const fileFields = [
     { key: "photo", required: false, label: "Pas Foto 3x4" },
-    { key: "birth_cert", required: !existingStudent?.birth_cert_url, label: "Akta Kelahiran" },
-    { key: "kk", required: !existingStudent?.kk_url, label: "Kartu Keluarga / KTP / KIA" },
+    { key: "birth_cert", required: false, label: "Akta Kelahiran" },
+    { key: "kk", required: false, label: "Kartu Keluarga / KTP / KIA" },
     { key: "health_cert", required: false, label: "Sertifikat" },
-    { key: "parent_consent", required: !existingStudent?.parent_consent_url, label: "Surat Izin Orang Tua" },
+    { key: "parent_consent", required: false, label: "Surat Izin Orang Tua" },
     { key: "payment_proof", required: false, label: "Bukti Pembayaran" },
+    { key: "student_statement", required: false, label: "Surat Pernyataan Siswa" },
   ] as const;
 
   const validatedFiles: { key: (typeof fileFields)[number]["key"]; file: File; ext: string }[] = [];
@@ -276,10 +279,16 @@ export async function submitRegistrationAction(formData: FormData): Promise<Regi
     }
     const ext = ALLOWED_MIME_EXT[raw.type];
     if (!ext) {
-      return { ok: false, error: `Format ${field.label} harus JPG, PNG, WebP, atau PDF.` };
+      return {
+        ok: false,
+        error:
+          field.key === "photo"
+            ? "Pas Foto 3x4 harus berupa gambar JPEG, JPG, atau PNG."
+            : `Format ${field.label} harus PDF, JPEG, JPG, atau PNG.`,
+      };
     }
     if (field.key === "photo" && raw.type === "application/pdf") {
-      return { ok: false, error: "Pas Foto 3x4 harus berupa gambar (JPG, PNG, atau WebP)." };
+      return { ok: false, error: "Pas Foto 3x4 harus berupa gambar (JPEG, JPG, atau PNG)." };
     }
     validatedFiles.push({ key: field.key, file: raw, ext });
   }
@@ -357,6 +366,7 @@ export async function submitRegistrationAction(formData: FormData): Promise<Regi
       if (pathMap.kk) updatePayload.kk_url = pathMap.kk;
       if (pathMap.health_cert) updatePayload.health_cert_url = pathMap.health_cert;
       if (pathMap.parent_consent) updatePayload.parent_consent_url = pathMap.parent_consent;
+      if (pathMap.student_statement) updatePayload.student_statement_url = pathMap.student_statement;
 
       const { error: updateErr } = await supabase
         .from("students")
@@ -421,6 +431,7 @@ export async function submitRegistrationAction(formData: FormData): Promise<Regi
           kk_url: pathMap.kk ?? null,
           health_cert_url: pathMap.health_cert ?? null,
           parent_consent_url: pathMap.parent_consent ?? null,
+          student_statement_url: pathMap.student_statement ?? null,
           status: "pending",
         })
         .select("id")
